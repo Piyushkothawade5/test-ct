@@ -41,7 +41,7 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
   const [coreErrors, setCoreErrors] = useState<Record<string, string>>({})
   const [rejecting, setRejecting] = useState(false)
   const [reopening, setReopening] = useState(false)
-  const [corrections, setCorrections] = useState<TiCorrection[]>([{ field: '', message: '' }])
+  const [corrections, setCorrections] = useState<TiCorrection[]>([{ field: '', message: '', suggested: '' }])
   const [rejectNote, setRejectNote] = useState('')
   const [reopenReason, setReopenReason] = useState('')
 
@@ -49,15 +49,58 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
   const editable = canEdit && !locked
   const prepared = ti.preparedBy != null
   const ownTi = ti.createdById === userId || ti.preparedBy?.id === userId
-  const flagged = useMemo(() => new Map(ti.corrections.map((c) => [c.field, c.message])), [ti.corrections])
+  const flagged = useMemo(() => new Map(ti.corrections.map((c) => [c.field, c])), [ti.corrections])
   const { order, item } = ti.data
 
   const suffix = `?from=${from}`
   const go = (id: number | null) => router.push(id ? `/ti/view/${id}${suffix}` : `/ti/${from === 'register' ? '' : from}`)
 
+  const currentValue = (field: string): string => {
+    if (field === 'note') return ti.note ?? ''
+    if (field.startsWith('cores.')) {
+      const core = ti.data.cores[Number(field.slice(6))]
+      return core ? [core.ratio, core.burdenVa != null ? `${core.burdenVa} VA` : '', core.accuracyClass].filter(Boolean).join(' · ') : ''
+    }
+    const [group, key] = field.split('.') as ['electrical' | 'spec', string]
+    const value = (ti.data[group] as Record<string, unknown>)[key]
+    return Array.isArray(value) ? value.join(', ') : value == null ? '' : String(value)
+  }
+
+  const applySuggestion = (field: string, suggested: string) => {
+    const path = field.split('.')
+    const isRatio = field.endsWith('Ratios')
+    const value = isRatio
+      ? suggested.split(/[,\s]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n) && n > 0)
+      : field === 'spec.frequencyHz'
+        ? Number(suggested)
+        : suggested
+    form.setFieldValue(path as unknown as ['note'], value)
+    message.success('Suggested value applied. Review it, then send for checking.')
+  }
+
   const flag = (field: string) => {
-    const text = flagged.get(field)
-    return text ? { validateStatus: 'warning' as const, help: `Checker: ${text}` } : {}
+    const correction = flagged.get(field)
+    if (!correction) return {}
+    return {
+      validateStatus: 'warning' as const,
+      help: (
+        <Flex vertical gap={4}>
+          <span>Checker: {correction.message}</span>
+          {correction.suggested ? (
+            <Space size={8} wrap>
+              <span>
+                Correct value: <strong>{correction.suggested}</strong>
+              </span>
+              {editable ? (
+                <Button size="small" type="link" style={{ padding: 0, height: 'auto' }} onClick={() => applySuggestion(field, correction.suggested ?? '')}>
+                  Use this value
+                </Button>
+              ) : null}
+            </Space>
+          ) : null}
+        </Flex>
+      ),
+    }
   }
 
   const applyErrors = (fieldErrors?: Record<string, string>) => {
@@ -177,6 +220,12 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
               {ti.corrections.map((c) => (
                 <li key={c.field}>
                   <strong>{fieldLabel(c.field)}:</strong> {c.message}
+                  {c.suggested ? (
+                    <>
+                      {' '}
+                      Correct value: <strong>{c.suggested}</strong>
+                    </>
+                  ) : null}
                 </li>
               ))}
               {ti.rejectionNote ? <li>{ti.rejectionNote}</li> : null}
@@ -275,7 +324,8 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
               <Flex vertical gap={16}>
                 {ti.data.cores.map((_, i) => {
                   const key = `cores.${i}`
-                  const note = flagged.get(key)
+                  const correction = flagged.get(key)
+                  const note = correction ? `${correction.message}${correction.suggested ? ` Correct value: ${correction.suggested}` : ''}` : null
                   const error = coreErrors[key]
                   return (
                     <Card
@@ -426,28 +476,55 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
         width={560}
       >
         <Flex vertical gap={12}>
-          <Typography.Text type="secondary">Pick the fields that need correcting. The preparer sees each note next to its field.</Typography.Text>
+          <Typography.Text type="secondary">
+            Pick each field that needs correcting and enter the right value. The preparer sees your note and value next to that field and can apply it with one click.
+          </Typography.Text>
           {corrections.map((c, i) => (
-            <Flex key={i} gap={8}>
-              <Select
-                style={{ width: 190 }}
-                placeholder="Field"
-                value={c.field || undefined}
-                options={correctionFields.map((f) => ({ ...f, disabled: corrections.some((o, j) => j !== i && o.field === f.value) }))}
-                onChange={(field) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, field } : x)))}
-              />
-              <Input
-                placeholder="What needs to change?"
-                maxLength={300}
-                value={c.message}
-                onChange={(e) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, message: e.target.value } : x)))}
-              />
-              {corrections.length > 1 ? (
-                <Button aria-label="Remove correction" icon={<CloseOutlined />} onClick={() => setCorrections((list) => list.filter((_, j) => j !== i))} />
-              ) : null}
-            </Flex>
+            <Card key={i} size="small" styles={{ body: { padding: 12 } }}>
+              <Flex vertical gap={8}>
+                <Flex gap={8}>
+                  <Select
+                    style={{ flex: 1 }}
+                    placeholder="Field to correct"
+                    value={c.field || undefined}
+                    options={correctionFields.map((f) => ({ ...f, disabled: corrections.some((o, j) => j !== i && o.field === f.value) }))}
+                    onChange={(field) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, field } : x)))}
+                  />
+                  {corrections.length > 1 ? (
+                    <Button aria-label="Remove correction" icon={<CloseOutlined />} onClick={() => setCorrections((list) => list.filter((_, j) => j !== i))} />
+                  ) : null}
+                </Flex>
+                {c.field ? (
+                  <Typography.Text type="secondary">
+                    Currently: <Typography.Text strong>{currentValue(c.field) || 'empty'}</Typography.Text>
+                  </Typography.Text>
+                ) : null}
+                <Input
+                  placeholder="What is wrong?"
+                  maxLength={300}
+                  value={c.message}
+                  onChange={(e) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, message: e.target.value } : x)))}
+                />
+                {c.field && !c.field.startsWith('cores.') ? (
+                  <Input
+                    placeholder="Correct value (optional)"
+                    maxLength={120}
+                    value={c.suggested ?? ''}
+                    onChange={(e) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, suggested: e.target.value } : x)))}
+                  />
+                ) : null}
+                {c.field.startsWith('cores.') ? (
+                  <Input
+                    placeholder="Correct values, e.g. ratio 100/1, class 5P20 (optional)"
+                    maxLength={120}
+                    value={c.suggested ?? ''}
+                    onChange={(e) => setCorrections((list) => list.map((x, j) => (j === i ? { ...x, suggested: e.target.value } : x)))}
+                  />
+                ) : null}
+              </Flex>
+            </Card>
           ))}
-          <Button type="dashed" onClick={() => setCorrections((list) => [...list, { field: '', message: '' }])}>
+          <Button type="dashed" onClick={() => setCorrections((list) => [...list, { field: '', message: '', suggested: '' }])}>
             Add another field
           </Button>
           <Input.TextArea rows={2} maxLength={500} placeholder="General note (optional)" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />

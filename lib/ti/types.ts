@@ -57,7 +57,7 @@ export type TiData = {
   }
 }
 
-export type TiCorrection = { field: string; message: string }
+export type TiCorrection = { field: string; message: string; suggested?: string }
 
 export type TiRow = {
   id: number
