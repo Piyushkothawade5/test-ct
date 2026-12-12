@@ -9,19 +9,34 @@ import { labelTemplate, user } from '@/lib/db/schema'
 import { findLink, toRole } from '@/lib/nav'
 import { getLabelSource } from '@/lib/labels/queries'
 import { rowCountFor } from '@/lib/labels/rows'
+import { LINEAR_SYMBOLOGIES, type LinearSymbology } from '@/lib/labels/types'
 
 const element = z.object({
   id: z.string().min(1).max(60),
-  kind: z.enum(['text', 'rect', 'line', 'barcode']),
+  kind: z.enum(['text', 'textblock', 'rect', 'ellipse', 'line', 'diagonal', 'triangle', 'image', 'barcode', 'qrcode', 'datamatrix', 'pdf417']),
   x: z.number().min(-50).max(400),
   y: z.number().min(-50).max(400),
   w: z.number().min(0).max(400),
   h: z.number().min(0).max(400),
-  text: z.string().max(500).optional(),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+  reverse: z.boolean().optional(),
+  text: z.string().max(2000).optional(),
   fontSize: z.number().min(2).max(72).optional(),
   bold: z.boolean().optional(),
   align: z.enum(['left', 'center', 'right']).optional(),
   stroke: z.number().min(0).max(5).optional(),
+  filled: z.boolean().optional(),
+  radius: z.number().min(0).max(100).optional(),
+  direction: z.enum(['down', 'up']).optional(),
+  data: z.string().max(500).optional(),
+  symbology: z.enum(LINEAR_SYMBOLOGIES.map((s) => s.value) as [LinearSymbology, ...LinearSymbology[]]).optional(),
+  showText: z.boolean().optional(),
+  textAbove: z.boolean().optional(),
+  src: z
+    .string()
+    .max(400_000)
+    .regex(/^data:image\/(png|jpeg|jpg);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
 })
 
 const input = z.object({
