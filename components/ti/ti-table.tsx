@@ -115,7 +115,15 @@ export function TiTable({ rows, mode }: Props) {
               ),
             },
             { title: 'Date', dataIndex: 'tiDate' },
-            { title: 'Work Order', dataIndex: 'woNumber' },
+            {
+              title: 'Work Order',
+              dataIndex: 'woNumber',
+              render: (value: string, row) => (
+                <Link href={`/work-orders?id=${row.workOrderId}`} onClick={(e) => e.stopPropagation()}>
+                  {value}
+                </Link>
+              ),
+            },
             { title: 'Customer', dataIndex: 'customer', ellipsis: true },
             { title: 'Item code', dataIndex: 'itemCode' },
             { title: 'CT type', dataIndex: 'ctType', render: (v: string | null) => v ?? '—' },

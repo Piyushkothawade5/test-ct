@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, asc, desc, eq, gt, ilike, lt, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { item, workOrder } from '@/lib/db/schema'
+import { item, technicalInstruction, workOrder } from '@/lib/db/schema'
 import { buildSpecification, serialLabel as formatSerial } from './derive'
 import { loadSettings, type WorkOrderSettings } from './settings'
 import type { WorkOrderRow } from './types'
@@ -49,8 +49,12 @@ const tiOrder = [asc(workOrder.tiYear), asc(workOrder.tiSeq)]
 
 export async function listWorkOrders(): Promise<WorkOrderRow[]> {
   const settings = await loadSettings()
-  const rows = await base().orderBy(...tiOrder)
-  return rows.map((r) => toRow(r, settings))
+  const [rows, tis] = await Promise.all([
+    base().orderBy(...tiOrder),
+    db.select({ id: technicalInstruction.id, workOrderId: technicalInstruction.workOrderId }).from(technicalInstruction),
+  ])
+  const tiByWorkOrder = new Map(tis.map((t) => [t.workOrderId, t.id]))
+  return rows.map((r) => ({ ...toRow(r, settings), tiId: tiByWorkOrder.get(r.wo.id) ?? null }))
 }
 
 export async function getWorkOrder(id: number): Promise<WorkOrderRow | null> {

@@ -2,6 +2,8 @@ export type WorkOrderRow = {
   id: number
   tiNumber: string
   tiChecked: boolean
+  /** Id of the Technical Instruction created for this Work Order, when loaded by the list. */
+  tiId?: number | null
   itemId: number
   itemCode: string
   ctType: string | null

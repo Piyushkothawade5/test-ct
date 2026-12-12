@@ -440,9 +440,22 @@ export function WorkOrderGrid({ initialRows, canEdit }: { initialRows: WorkOrder
                         />
                       ) : (
                         <>
-                          <span className="truncate" title={text}>
-                            {text}
-                          </span>
+                          {text && (col.key === 'woNumber' || (col.key === 'tiNumber' && row.tiId != null)) ? (
+                            <Link
+                              href={col.key === 'woNumber' ? `/work-orders?id=${row.id}` : `/ti/view/${row.tiId}?from=register`}
+                              className="truncate"
+                              title={text}
+                              tabIndex={-1}
+                              onClick={(e) => e.stopPropagation()}
+                              onDoubleClick={(e) => e.stopPropagation()}
+                            >
+                              {text}
+                            </Link>
+                          ) : (
+                            <span className="truncate" title={text}>
+                              {text}
+                            </span>
+                          )}
                           {col.key === 'tiNumber' && row.tiChecked && (
                             <Tooltip title="TI checked: order fields are read-only">
                               <LockOutlined style={{ color: token.colorWarning }} />

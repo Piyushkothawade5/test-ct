@@ -93,6 +93,7 @@ export async function listTis(scope: TiScope): Promise<TiListRow[]> {
     tiDate: formatTiDate(r.ti.createdAt),
     status: r.ti.status,
     revision: r.ti.revision,
+    workOrderId: r.ti.workOrderId,
     woNumber: r.woNumber,
     customer: r.customer,
     itemCode: r.itemCode,
