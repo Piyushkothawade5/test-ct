@@ -18,11 +18,9 @@ import {
   Row,
   Select,
   Steps,
-  Tabs,
   Typography,
 } from 'antd'
 import { createItem, isItemCodeAvailable, suggestDimensions, updateItem } from '@/app/actions/items'
-import { isCoreUsed } from '@/lib/items/format'
 import {
   CORE_SLOT_COUNT,
   emptyCoreSlot,
@@ -33,7 +31,7 @@ import {
   type ItemType,
   type ReferenceOptions,
 } from '@/lib/items/types'
-import { CoreSlotFields } from './core-slot-fields'
+import { CoreParticularsTable } from './core-slot-fields'
 import { DrawingField, type DrawingState } from './drawing-field'
 
 type WindingFormValue = {
@@ -180,36 +178,6 @@ function ItemTypeStep() {
         </div>
       </Radio.Group>
     </Form.Item>
-  )
-}
-
-function CoreTabs({ references }: { references: ReferenceOptions }) {
-  const form = Form.useFormInstance<FormValues>()
-  const cores = (Form.useWatch('cores', form) ?? []) as CoreSlot[]
-  return (
-    <Form.List name="cores">
-      {(fields) => (
-        <Tabs
-          items={fields.map((field, i) => ({
-            key: String(field.key),
-            forceRender: true,
-            label: (
-              <span className="flex items-center gap-2">
-                {`Core ${i + 1}`}
-                {cores[i] && isCoreUsed(cores[i]) ? null : (
-                  <Typography.Text type="secondary" className="text-xs">
-                    (unused)
-                  </Typography.Text>
-                )}
-              </span>
-            ),
-            children: (
-              <CoreSlotFields slot={field.name} materials={references.coreMaterials} swgGauges={references.swgGauges} />
-            ),
-          }))}
-        />
-      )}
-    </Form.List>
   )
 }
 
@@ -449,7 +417,7 @@ export function ItemForm({ item, references, ctTypeOptions, customerOptions }: P
 
         <div hidden={current !== 3}>
           {itemType === 'CT' ? (
-            <CoreTabs references={references} />
+            <CoreParticularsTable references={references} />
           ) : (
             <Alert type="info" showIcon message="VT core fields will be added once they are defined." />
           )}
