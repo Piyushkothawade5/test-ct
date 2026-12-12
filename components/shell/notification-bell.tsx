@@ -132,7 +132,7 @@ export function NotificationBell() {
         aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
         icon={
           <Badge count={unread} size="small" offset={[2, -2]}>
-            <BellOutlined style={{ fontSize: 18, color: token.colorTextLightSolid }} />
+            <BellOutlined style={{ fontSize: 18, color: '#141414' }} />
           </Badge>
         }
       />
