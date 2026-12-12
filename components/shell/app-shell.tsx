@@ -12,6 +12,7 @@ import { NotificationBell } from './notification-bell'
 import { UserMenu } from './user-menu'
 
 export const HEADER_HEIGHT = 64
+const HEADER_TEXT = '#141414'
 export const SIDER_WIDTH = 272
 export const SIDER_COLLAPSED_WIDTH = 80
 export const SIDER_COOKIE = 'ctti-sider-collapsed'
@@ -54,8 +55,9 @@ export function AppShell({ user, nav, initialCollapsed, children }: AppShellProp
           display: 'flex',
           alignItems: 'center',
           gap: 12,
-          color: token.colorTextLightSolid,
-          borderBlockEnd: '1px solid rgba(255, 255, 255, 0.08)',
+          color: HEADER_TEXT,
+          background: '#FFFFFF',
+          borderBlockEnd: `1px solid ${token.colorBorder}`,
         }}
       >
         <Button
@@ -64,9 +66,9 @@ export function AppShell({ user, nav, initialCollapsed, children }: AppShellProp
           aria-label={isMobile ? 'Open navigation' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={isMobile ? drawerOpen : !collapsed}
           icon={toggleIcon}
-          style={{ color: token.colorTextLightSolid, fontSize: 16 }}
+          style={{ color: HEADER_TEXT, fontSize: 16 }}
         />
-        <Link href="/" className="flex items-center gap-3" style={{ color: token.colorTextLightSolid }}>
+        <Link href="/" className="flex items-center gap-3" style={{ color: HEADER_TEXT }}>
           <Image
             src={brand.logo}
             alt="Shubhada Polymers company logo"
@@ -76,12 +78,7 @@ export function AppShell({ user, nav, initialCollapsed, children }: AppShellProp
             priority
             className="h-8 w-auto object-contain"
           />
-          <span className="flex flex-col leading-tight">
-            <span style={{ fontWeight: 600, fontSize: 15 }}>{brand.productShort}</span>
-            {screens.sm && (
-              <span style={{ fontSize: 12, opacity: 0.7 }}>{brand.companyShort}</span>
-            )}
-          </span>
+          <span style={{ fontWeight: 600, fontSize: 16 }}>{brand.productShort}</span>
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <NotificationBell />
