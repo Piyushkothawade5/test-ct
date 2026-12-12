@@ -11,9 +11,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           fill
           priority
           sizes="50vw"
-          className="object-cover opacity-70"
+          className="object-cover"
         />
-        <div className="relative flex w-full flex-col justify-between bg-brand-deep/40 p-10 text-gray-0">
+        <div className="relative flex w-full flex-col justify-between p-10 text-gray-0">
           <div className="flex items-center gap-4">
             <Image
               src={brand.logo}
