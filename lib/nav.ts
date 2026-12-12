@@ -89,12 +89,12 @@ export const navigation: NavEntry[] = [
     icon: 'ti',
     children: [
       {
-        key: 'ti-new',
-        label: 'New TI',
-        href: '/ti/new',
+        key: 'ti-queue',
+        label: 'My TI queue',
+        href: '/ti/queue',
         icon: 'tiNew',
         roles: ['user'],
-        description: 'Create a Technical Instruction from the next pending Work Order.',
+        description: 'Technical Instructions created from Work Orders, ready to complete and send for checking.',
       },
       {
         key: 'ti-register',

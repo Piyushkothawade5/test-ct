@@ -159,3 +159,27 @@ export const workOrder = pgTable('work_order', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
+
+export const technicalInstruction = pgTable('technical_instruction', {
+  id: serial('id').primaryKey(),
+  workOrderId: integer('work_order_id')
+    .notNull()
+    .unique()
+    .references(() => workOrder.id, { onDelete: 'cascade' }),
+  status: text('status').$type<'pending_check' | 'checked' | 'rejected'>().notNull().default('pending_check'),
+  revision: integer('revision').notNull().default(0),
+  revisionNote: text('revision_note'),
+  note: text('note'),
+  data: jsonb('data').$type<import('@/lib/ti/types').TiData>().notNull(),
+  corrections: jsonb('corrections').$type<import('@/lib/ti/types').TiCorrection[]>().notNull().default([]),
+  rejectionNote: text('rejection_note'),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  preparedBy: text('prepared_by').references(() => user.id, { onDelete: 'set null' }),
+  preparedAt: timestamp('prepared_at'),
+  checkedBy: text('checked_by').references(() => user.id, { onDelete: 'set null' }),
+  checkedAt: timestamp('checked_at'),
+  approverId: text('approver_id').references(() => user.id, { onDelete: 'set null' }),
+  reopenedBy: text('reopened_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
