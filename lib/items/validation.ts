@@ -59,36 +59,62 @@ const winding = z.object({
 
 const ratioList = z.array(z.number().positive('Ratios must be positive').max(1_000_000)).max(10)
 
+const optionalNum = (max: number) =>
+  z.number().positive('Must be greater than 0').max(max, 'Too large').nullish().transform((v) => v ?? null)
+
+const coreSlot = z
+  .object({
+    ratio: optionalText(60),
+    burdenVa: optionalNum(10000),
+    accuracyClass: optionalText(20),
+    isf: optionalText(20),
+    kneePointVoltage: optionalNum(100000),
+    maxRct: optionalNum(100000),
+    maxExcitationCurrent: optionalText(60),
+    elements: z.array(coreElement).max(10),
+    coreWeightKg: optionalNum(10000),
+    secTerminalMarking: optionalText(60),
+    windings: z.array(winding).max(WINDING_SEGMENTS.length),
+    secCopperWeightKg: optionalNum(10000),
+    finishedCoreDim: optionalText(120),
+    secConnection: optionalText(120),
+    wireLengthMm: optionalInt(100000),
+    wireColour: optionalText(60),
+  })
+  .strict()
+  .refine((c) => new Set(c.windings.map((w) => w.segment)).size === c.windings.length, {
+    message: 'Each winding segment can only appear once',
+    path: ['windings'],
+  })
+
 export const itemInputSchema = z
   .object({
-    itemCode: z.string().trim().regex(ITEM_CODE_PATTERN, 'Digits only, up to 12'),
     itemType: z.literal('CT', { message: 'Only CT items can be created right now' }),
+    itemCode: z.string().trim().regex(ITEM_CODE_PATTERN, 'Digits only, up to 12'),
     ctType: optionalText(60),
     customerPartCode: optionalText(60),
     defaultCustomer: optionalText(120),
     primaryRatios: ratioList,
     secondaryRatios: ratioList,
-    cores: z
-      .array(z.object({ elements: z.array(coreElement).max(10) }))
-      .length(CORE_SLOT_COUNT),
-    windings: z.array(winding).max(WINDING_SEGMENTS.length),
+    ratedVoltage: optionalText(60),
+    stc: optionalText(60),
     bil: optionalText(60),
     frequencyHz: optionalInt(1000),
-    stc: optionalText(60),
-    secondaryConnection: optionalText(120),
-    wireLengthMm: optionalInt(100000),
-    wireColour: optionalText(60),
-    secondaryTerminal: optionalText(120),
-    dimensions: optionalText(120),
     referenceStandard: optionalText(60),
-    insulationClass: optionalText(20),
+    cores: z.array(coreSlot).length(CORE_SLOT_COUNT),
+    dimensions: optionalText(120),
     gaDrawing: optionalText(60),
+    insulationClass: optionalText(20),
+    refTi: optionalText(60),
+    primaryTurns: optionalInt(100000),
+    primaryCopper: optionalText(120),
+    former: optionalText(120),
+    primaryLengthMm: optionalNum(100000),
+    primaryWeightKg: optionalNum(10000),
+    secondaryTerminal: optionalText(120),
+    totalWeightKg: optionalNum(10000),
   })
   .strict()
-  .refine((v) => new Set(v.windings.map((w) => w.segment)).size === v.windings.length, {
-    message: 'Each winding segment can only appear once',
-    path: ['windings'],
-  })
 
 export type ItemInput = z.infer<typeof itemInputSchema>
 

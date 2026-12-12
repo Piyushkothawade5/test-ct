@@ -1,5 +1,5 @@
-import { pgTable, text, timestamp, boolean, serial, integer, jsonb, numeric, customType } from 'drizzle-orm/pg-core'
-import type { CoreSlot, WindingSegment } from '@/lib/items/types'
+import { pgTable, text, timestamp, boolean, serial, integer, jsonb, numeric, customType, doublePrecision } from 'drizzle-orm/pg-core'
+import type { CoreSlot } from '@/lib/items/types'
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => 'bytea',
@@ -88,18 +88,22 @@ export const item = pgTable('item', {
   primaryRatios: jsonb('primary_ratios').$type<number[]>().notNull().default([]),
   secondaryRatios: jsonb('secondary_ratios').$type<number[]>().notNull().default([]),
   cores: jsonb('cores').$type<CoreSlot[]>().notNull().default([]),
-  windings: jsonb('windings').$type<WindingSegment[]>().notNull().default([]),
+  ratedVoltage: text('rated_voltage'),
   bil: text('bil'),
   frequencyHz: integer('frequency_hz'),
   stc: text('stc'),
-  secondaryConnection: text('secondary_connection'),
-  wireLengthMm: integer('wire_length_mm'),
-  wireColour: text('wire_colour'),
   secondaryTerminal: text('secondary_terminal'),
   dimensions: text('dimensions'),
   referenceStandard: text('reference_standard'),
   insulationClass: text('insulation_class'),
   gaDrawing: text('ga_drawing'),
+  refTi: text('ref_ti'),
+  primaryTurns: integer('primary_turns'),
+  primaryCopper: text('primary_copper'),
+  former: text('former'),
+  primaryLengthMm: doublePrecision('primary_length_mm'),
+  primaryWeightKg: doublePrecision('primary_weight_kg'),
+  totalWeightKg: doublePrecision('total_weight_kg'),
   createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
   updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
