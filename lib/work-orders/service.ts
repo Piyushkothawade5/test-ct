@@ -2,6 +2,7 @@ import 'server-only'
 import { eq, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { tiCounter, workOrder } from '@/lib/db/schema'
+import { syncTiForWorkOrder } from '@/lib/ti/service'
 import { buildSpecification, fiscalYearStart, formatTiNumber, resolveSerial, serialLabel, serialPrefix } from './derive'
 import { findItemByCode, getWorkOrder } from './queries'
 import { loadSettings, SettingsError, type WorkOrderSettings } from './settings'
@@ -183,6 +184,9 @@ export async function saveWorkOrder(userId: string, input: WorkOrderInput, exist
         .returning({ id: workOrder.id })
       return created.id
     })
+
+    // The TI is created with the Work Order. A failure here is repaired by the register's backfill.
+    await syncTiForWorkOrder(saved, userId).catch((error) => console.error('[work-orders] TI sync failed', error))
 
     const row = await getWorkOrder(saved)
     return row ? { ok: true, data: row } : fail('Saved, but the record could not be reloaded.')
