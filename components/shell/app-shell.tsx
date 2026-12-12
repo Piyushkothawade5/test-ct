@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Button, Drawer, Grid, Layout, theme } from 'antd'
 import { MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
@@ -65,13 +66,15 @@ export function AppShell({ user, nav, initialCollapsed, children }: AppShellProp
           style={{ color: token.colorTextLightSolid, fontSize: 16 }}
         />
         <Link href="/" className="flex items-center gap-3" style={{ color: token.colorTextLightSolid }}>
-          <span
-            aria-hidden
-            className="flex size-8 items-center justify-center rounded-md text-xs font-semibold"
-            style={{ backgroundColor: token.colorWarning }}
-          >
-            SP
-          </span>
+          <Image
+            src={brand.logo}
+            alt="Shubhada Polymers company logo"
+            width={101}
+            height={32}
+            unoptimized
+            priority
+            className="h-8 w-auto object-contain"
+          />
           <span className="flex flex-col leading-tight">
             <span style={{ fontWeight: 600, fontSize: 15 }}>{brand.productShort}</span>
             {screens.sm && (

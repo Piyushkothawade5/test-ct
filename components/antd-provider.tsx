@@ -14,8 +14,9 @@ export function AntdProvider({ children }: { children: React.ReactNode }) {
             colorLink: theme.primary,
             colorText: theme.ink,
             colorTextSecondary: theme.muted,
-            colorWarning: theme.copper,
+            colorWarning: theme.accent,
             colorBgLayout: theme.surface,
+            colorBgContainer: theme.paper,
             borderRadius: 6,
             fontFamily: 'var(--font-plex-sans), system-ui, sans-serif',
             fontSize: 14,
@@ -24,10 +25,10 @@ export function AntdProvider({ children }: { children: React.ReactNode }) {
             Button: { controlHeightLG: 44, fontWeight: 600 },
             Input: { controlHeightLG: 44 },
             Layout: {
-              headerBg: theme.ink,
+              headerBg: theme.primary,
               headerHeight: 64,
               headerPadding: '0 16px',
-              siderBg: '#FFFFFF',
+              siderBg: theme.paper,
               bodyBg: theme.surface,
             },
             Menu: {
