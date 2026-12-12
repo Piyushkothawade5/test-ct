@@ -4,16 +4,16 @@ import { brand } from '@/lib/brand'
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh bg-surface">
-      <aside className="relative hidden w-1/2 max-w-2xl overflow-hidden bg-brand-deep lg:flex">
+      <aside className="relative hidden w-1/2 max-w-2xl overflow-hidden bg-auth-photo-ink lg:flex">
         <Image
           src="/images/ct-winding.png"
           alt="Current transformer cores being wound with copper wire on the shop floor"
           fill
           priority
           sizes="50vw"
-          className="object-cover"
+          className="object-cover opacity-70"
         />
-        <div className="relative flex w-full flex-col justify-between p-10 text-gray-0">
+        <div className="relative flex w-full flex-col justify-between bg-auth-photo-ink/40 p-10 text-gray-0">
           <div className="flex items-center gap-4">
             <Image
               src={brand.logo}

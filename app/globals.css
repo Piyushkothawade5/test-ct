@@ -9,6 +9,7 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --color-brand: var(--primary);
   --color-brand-deep: #061178;
+  --color-auth-photo-ink: #14202b;
   --color-ink: var(--foreground);
   --color-steel: var(--muted-foreground);
   --color-surface: var(--background);
