@@ -249,7 +249,10 @@ export async function rejectTi(actorId: string, id: number, corrections: TiCorre
   }
   const allowed = new Set(correctionFields.map((f) => f.value))
   const clean = corrections
-    .map((c) => ({ field: String(c.field), message: text(c.message, 300) }))
+    .map((c) => {
+      const suggested = text(c.suggested, 120)
+      return { field: String(c.field), message: text(c.message, 300), ...(suggested ? { suggested } : {}) }
+    })
     .filter((c) => allowed.has(c.field) && c.message)
   const general = text(note, 500)
   if (!clean.length && !general) return fail('Add at least one correction or a note explaining the rejection.')
@@ -287,4 +290,21 @@ export async function reopenTi(actorId: string, id: number, reason: string): Pro
   })
   const saved = await getTi(id)
   return saved ? { ok: true, data: saved } : fail('Reopened, but the TI could not be reloaded.')
+}
+
+export type ApproverCandidate = { id: string; name: string; role: string }
+
+export async function listApproverCandidates(): Promise<ApproverCandidate[]> {
+  const rows = await db.select({ id: user.id, name: user.name, role: user.role, active: user.active }).from(user).orderBy(user.name)
+  return rows.filter((r) => r.active && (r.role === 'checker' || r.role === 'admin')).map(({ id, name, role }) => ({ id, name, role: role ?? 'checker' }))
+}
+
+export async function setDefaultApprover(userId: string): Promise<TiResult> {
+  const candidates = await listApproverCandidates()
+  if (!candidates.some((c) => c.id === userId)) return fail('Choose an active checker or administrator.')
+  await db
+    .insert(appSetting)
+    .values({ key: 'ti.defaultApprover', value: userId })
+    .onConflictDoUpdate({ target: appSetting.key, set: { value: userId, updatedAt: new Date() } })
+  return { ok: true }
 }
