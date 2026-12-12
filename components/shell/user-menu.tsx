@@ -58,7 +58,7 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
         className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1"
         style={{ color: token.colorTextLightSolid }}
       >
-        <Avatar size={32} style={{ backgroundColor: token.colorWarning, fontWeight: 600 }}>
+        <Avatar size={32} style={{ backgroundColor: token.colorPrimary, fontWeight: 600 }}>
           {initials(name)}
         </Avatar>
         {screens.md && (

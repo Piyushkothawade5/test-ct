@@ -8,10 +8,10 @@ export const brand = {
 }
 
 export const theme = {
-  primary: '#30256D',
-  accent: '#615A7E',
-  ink: '#242435',
-  muted: 'rgb(36 36 53 / 72%)',
-  surface: '#F4F3F7',
+  primary: '#1D39C4',
+  primaryDark: '#061178',
+  ink: 'rgba(0, 0, 0, 0.88)',
+  muted: 'rgba(0, 0, 0, 0.65)',
+  surface: '#F5F5F5',
   paper: '#FFFFFF',
 }
