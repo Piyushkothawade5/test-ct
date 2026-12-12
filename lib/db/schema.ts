@@ -160,6 +160,24 @@ export const workOrder = pgTable('work_order', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
+export const labelTemplate = pgTable('label_template', {
+  id: serial('id').primaryKey(),
+  itemCode: text('item_code').notNull(),
+  rowCount: integer('row_count').notNull(),
+  widthMm: numeric('width_mm').notNull().default('100'),
+  heightMm: numeric('height_mm').notNull().default('35'),
+  requiresLabel: boolean('requires_label').notNull().default(true),
+  requiresBarcode: boolean('requires_barcode').notNull().default(false),
+  barcodeSymbology: text('barcode_symbology').notNull().default('code128'),
+  barcodeValue: text('barcode_value').notNull().default('{{serial}}'),
+  printerName: text('printer_name'),
+  elements: jsonb('elements').$type<import('@/lib/labels/types').LabelElement[]>().notNull().default([]),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
+
 export const technicalInstruction = pgTable('technical_instruction', {
   id: serial('id').primaryKey(),
   workOrderId: integer('work_order_id')

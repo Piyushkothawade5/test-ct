@@ -224,6 +224,16 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
             { title: 'Prepare', description: ti.status === 'rejected' ? 'Needs corrections' : prepared ? ti.preparedBy?.name : 'To do' },
             { title: 'Check', description: ti.checkedBy ? ti.checkedBy.name : 'Pending' },
             { title: 'Approved', description: ti.approver ? ti.approver.name : '—' },
+            {
+              title: 'Print labels',
+              description: locked ? (
+                <a href={`/label-designer?item=${encodeURIComponent(order.itemCode)}&ti=${ti.id}`} target="_blank" rel="noopener noreferrer">
+                  Open label page
+                </a>
+              ) : (
+                'After check'
+              ),
+            },
           ]}
         />
       </Card>
