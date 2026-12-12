@@ -23,6 +23,7 @@ export const user = pgTable('user', {
   image: text('image'),
   role: text('role').notNull().default('viewer'),
   active: boolean('active').notNull().default(true),
+  initials: text('initials'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })
