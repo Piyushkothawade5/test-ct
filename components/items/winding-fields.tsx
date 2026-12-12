@@ -8,15 +8,17 @@ type Props = {
   index: number
   segment: string
   swgGauges: ReferenceOptions['swgGauges']
+  /** Absolute form path of the windings list, e.g. ['cores', 0, 'windings']. */
+  basePath: (string | number)[]
 }
 
-export function WindingSegmentFields({ index, segment, swgGauges }: Props) {
+export function WindingSegmentFields({ index, segment, swgGauges, basePath }: Props) {
   const form = Form.useFormInstance()
   const swgOptions = swgGauges.map((g) => ({ value: g.gauge, label: `${g.gauge} SWG (${Number(g.diameterMm)} mm)` }))
 
   return (
-    <section aria-labelledby={`winding-${index}-title`} className="flex flex-col gap-2 rounded-md border border-gray-4 p-3">
-      <Typography.Title level={5} id={`winding-${index}-title`} className="!m-0">
+    <section aria-labelledby={`${basePath.join("-")}-${index}-title`} className="flex flex-col gap-2 rounded-md border border-gray-4 p-3">
+      <Typography.Title level={5} id={`${basePath.join("-")}-${index}-title`} className="!m-0">
         {segment}
       </Typography.Title>
       <Form.Item name={[index, 'segment']} hidden>
@@ -27,11 +29,11 @@ export function WindingSegmentFields({ index, segment, swgGauges }: Props) {
           <Form.Item
             name={[index, 'turns']}
             label="Turns"
-            dependencies={[['windings', index, 'conductors']]}
+            dependencies={[[...basePath, index, 'conductors']]}
             rules={[
               {
                 validator: async (_, value) => {
-                  const conductors = form.getFieldValue(['windings', index, 'conductors']) ?? []
+                  const conductors = form.getFieldValue([...basePath, index, 'conductors']) ?? []
                   if (conductors.length && (value === null || value === undefined)) {
                     throw new Error('Enter turns for this segment')
                   }
@@ -49,7 +51,7 @@ export function WindingSegmentFields({ index, segment, swgGauges }: Props) {
             rules={[
               {
                 validator: async (_, conductors) => {
-                  const turns = form.getFieldValue(['windings', index, 'turns'])
+                  const turns = form.getFieldValue([...basePath, index, 'turns'])
                   if (turns && !conductors?.length) throw new Error('Add at least one conductor')
                 },
               },

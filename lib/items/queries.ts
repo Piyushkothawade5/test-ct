@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { coreMaterial, item, itemDrawing, swgSize } from '@/lib/db/schema'
-import { ITEM_TYPES, type ItemListRow, type ItemRecord, type ItemType, type ReferenceOptions } from './types'
+import { CORE_SLOT_COUNT, emptyCoreSlot, ITEM_TYPES, type ItemListRow, type ItemRecord, type ItemType, type ReferenceOptions } from './types'
 
 export const PAGE_SIZE = 20
 
@@ -112,6 +112,7 @@ export async function getItem(id: number): Promise<ItemRecord | null> {
   const { createdAt: _c, createdBy: _cb, updatedBy: _ub, updatedAt, ...rest } = row.item
   return {
     ...rest,
+    cores: Array.from({ length: CORE_SLOT_COUNT }, (_, i) => ({ ...emptyCoreSlot(), ...rest.cores[i] })),
     updatedAt: updatedAt.toISOString(),
     drawing:
       row.drawingName && row.drawingMime && row.drawingSize !== null

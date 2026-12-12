@@ -33,8 +33,6 @@ export type RectangularCoreElement = {
 
 export type CoreElement = CircularCoreElement | RectangularCoreElement
 
-export type CoreSlot = { elements: CoreElement[] }
-
 export type Conductor = { swg: number; quantity: number }
 
 export type WindingSegment = {
@@ -42,6 +40,45 @@ export type WindingSegment = {
   turns: number
   conductors: Conductor[]
 }
+
+/** One CT core with its particulars, matching the "Core 1 / Core 2 / Core 3" columns of the design sheet. */
+export type CoreSlot = {
+  ratio: string | null
+  burdenVa: number | null
+  accuracyClass: string | null
+  isf: string | null
+  kneePointVoltage: number | null
+  maxRct: number | null
+  maxExcitationCurrent: string | null
+  elements: CoreElement[]
+  coreWeightKg: number | null
+  secTerminalMarking: string | null
+  windings: WindingSegment[]
+  secCopperWeightKg: number | null
+  finishedCoreDim: string | null
+  secConnection: string | null
+  wireLengthMm: number | null
+  wireColour: string | null
+}
+
+export const emptyCoreSlot = (): CoreSlot => ({
+  ratio: null,
+  burdenVa: null,
+  accuracyClass: null,
+  isf: null,
+  kneePointVoltage: null,
+  maxRct: null,
+  maxExcitationCurrent: null,
+  elements: [],
+  coreWeightKg: null,
+  secTerminalMarking: null,
+  windings: [],
+  secCopperWeightKg: null,
+  finishedCoreDim: null,
+  secConnection: null,
+  wireLengthMm: null,
+  wireColour: null,
+})
 
 export type ItemRecord = {
   id: number
@@ -52,19 +89,23 @@ export type ItemRecord = {
   defaultCustomer: string | null
   primaryRatios: number[]
   secondaryRatios: number[]
-  cores: CoreSlot[]
-  windings: WindingSegment[]
+  ratedVoltage: string | null
+  stc: string | null
   bil: string | null
   frequencyHz: number | null
-  stc: string | null
-  secondaryConnection: string | null
-  wireLengthMm: number | null
-  wireColour: string | null
-  secondaryTerminal: string | null
-  dimensions: string | null
   referenceStandard: string | null
-  insulationClass: string | null
+  cores: CoreSlot[]
+  dimensions: string | null
   gaDrawing: string | null
+  insulationClass: string | null
+  refTi: string | null
+  primaryTurns: number | null
+  primaryCopper: string | null
+  former: string | null
+  primaryLengthMm: number | null
+  primaryWeightKg: number | null
+  secondaryTerminal: string | null
+  totalWeightKg: number | null
   updatedAt: string
   drawing: { fileName: string; mimeType: string; sizeBytes: number } | null
 }

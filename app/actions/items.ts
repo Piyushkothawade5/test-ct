@@ -14,7 +14,7 @@ const NO_PERMISSION = { ok: false as const, error: "You don't have permission to
 async function checkReferences(input: ItemInput): Promise<Record<string, string>> {
   const errors: Record<string, string> = {}
   const materials = [...new Set(input.cores.flatMap((c) => c.elements.map((e) => e.material)))]
-  const gauges = [...new Set(input.windings.flatMap((w) => w.conductors.map((c) => c.swg)))]
+  const gauges = [...new Set(input.cores.flatMap((core) => core.windings.flatMap((w) => w.conductors.map((c) => c.swg))))]
 
   const [knownMaterials, knownGauges] = await Promise.all([
     materials.length
@@ -33,10 +33,12 @@ async function checkReferences(input: ItemInput): Promise<Record<string, string>
       if (!materialSet.has(el.material)) errors[`cores.${ci}.elements.${ei}.material`] = 'Unknown core material'
     }),
   )
-  input.windings.forEach((w, wi) =>
-    w.conductors.forEach((c, cdi) => {
-      if (!gaugeSet.has(c.swg)) errors[`windings.${wi}.conductors.${cdi}.swg`] = 'Unknown SWG'
-    }),
+  input.cores.forEach((core, ci) =>
+    core.windings.forEach((w, wi) =>
+      w.conductors.forEach((c, cdi) => {
+        if (!gaugeSet.has(c.swg)) errors[`cores.${ci}.windings.${wi}.conductors.${cdi}.swg`] = 'Unknown SWG'
+      }),
+    ),
   )
   return errors
 }

@@ -16,7 +16,16 @@ export function coreElementLabel(element: CoreElement): string {
   return `${element.material} ${num(element.innerWidth)}×${num(element.innerHeight)} / ${num(element.outerWidth)}×${num(element.outerHeight)} × ${num(element.stackHeight)}`
 }
 
-export function coreSummary(slot: CoreSlot): string | null {
+export function coreTotalTurns(windings: { turns?: number | null }[]): number | null {
+  const total = windings.reduce((sum, w) => sum + (w.turns ?? 0), 0)
+  return total > 0 ? total : null
+}
+
+export function isCoreUsed(slot: CoreSlot): boolean {
+  return Object.entries(slot).some(([, v]) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== ''))
+}
+
+export function coreSummary(slot: Pick<CoreSlot, 'elements'>): string | null {
   if (!slot.elements.length) return null
   return slot.elements.map(coreElementLabel).join(' + ')
 }
