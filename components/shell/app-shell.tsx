@@ -55,6 +55,7 @@ export function AppShell({ user, nav, initialCollapsed, children }: AppShellProp
           alignItems: 'center',
           gap: 12,
           color: token.colorTextLightSolid,
+          borderBlockEnd: '1px solid rgba(255, 255, 255, 0.08)',
         }}
       >
         <Button
