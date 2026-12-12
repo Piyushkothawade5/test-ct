@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, serial, integer, jsonb, numeric, customType, doublePrecision } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, boolean, serial, integer, jsonb, numeric, customType, doublePrecision, date } from 'drizzle-orm/pg-core'
 import type { CoreSlot } from '@/lib/items/types'
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
@@ -120,4 +120,41 @@ export const itemDrawing = pgTable('item_drawing', {
   data: bytea('data').notNull(),
   uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
   uploadedAt: timestamp('uploaded_at').notNull().defaultNow(),
+})
+
+export const appSetting = pgTable('app_setting', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
+
+export const tiCounter = pgTable('ti_counter', {
+  fyStart: integer('fy_start').primaryKey(),
+  lastSeq: integer('last_seq').notNull().default(0),
+})
+
+export const workOrder = pgTable('work_order', {
+  id: serial('id').primaryKey(),
+  tiNumber: text('ti_number').notNull().unique(),
+  tiYear: integer('ti_year').notNull(),
+  tiSeq: integer('ti_seq').notNull(),
+  itemId: integer('item_id')
+    .notNull()
+    .references(() => item.id, { onDelete: 'restrict' }),
+  woNumber: text('wo_number').notNull(),
+  customer: text('customer').notNull(),
+  poNumber: text('po_number'),
+  poDate: date('po_date', { mode: 'string' }),
+  poItemNumber: text('po_item_number'),
+  quantity: integer('quantity').notNull(),
+  specificationNote: text('specification_note'),
+  serialPrefix: text('serial_prefix'),
+  serialStart: integer('serial_start'),
+  serialEnd: integer('serial_end'),
+  serialManual: boolean('serial_manual').notNull().default(false),
+  tiChecked: boolean('ti_checked').notNull().default(false),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
