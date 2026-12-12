@@ -86,6 +86,7 @@ export type TiListRow = {
   tiDate: string
   status: TiStatus
   revision: number
+  workOrderId: number
   woNumber: string
   customer: string
   itemCode: string
