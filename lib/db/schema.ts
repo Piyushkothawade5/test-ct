@@ -1,4 +1,14 @@
-import { pgTable, text, timestamp, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, boolean, serial } from 'drizzle-orm/pg-core'
+
+export const notification = pgTable('notification', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+  href: text('href'),
+  read: boolean('read').notNull().default(false),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+})
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
