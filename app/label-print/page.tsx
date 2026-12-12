@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm'
 import { Button, Result } from 'antd'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { labelSerial, user } from '@/lib/db/schema'
+import { labelSerial, labelUnlockRequest, user } from '@/lib/db/schema'
 import { findLink, toRole } from '@/lib/nav'
 import { getTi } from '@/lib/ti/queries'
 import { getLabelTemplate, sourceFromTi } from '@/lib/labels/queries'
@@ -49,8 +49,29 @@ export default async function LabelPrintPage({ searchParams }: { searchParams: P
     .select({ count: sql<number>`count(*)::int` })
     .from(labelSerial)
     .where(and(eq(labelSerial.tiId, tiId), ne(labelSerial.status, 'failed')))
+  const printedRows = await db
+    .select({ serial: labelSerial.serial, printCount: labelSerial.printCount })
+    .from(labelSerial)
+    .where(and(eq(labelSerial.tiId, tiId), eq(labelSerial.status, 'printed')))
+    .orderBy(asc(labelSerial.id))
+  const [latestRequest] = await db
+    .select({
+      id: labelUnlockRequest.id,
+      status: labelUnlockRequest.status,
+      fromSerial: labelUnlockRequest.fromSerial,
+      toSerial: labelUnlockRequest.toSerial,
+      serialCount: labelUnlockRequest.serialCount,
+      copies: labelUnlockRequest.copies,
+      reason: labelUnlockRequest.reason,
+      decisionNote: labelUnlockRequest.decisionNote,
+      requestedBy: labelUnlockRequest.requestedBy,
+    })
+    .from(labelUnlockRequest)
+    .where(eq(labelUnlockRequest.tiId, tiId))
+    .orderBy(desc(labelUnlockRequest.createdAt))
+    .limit(1)
   const quantity = ti.data.order.quantity
-  const nextSerial = nthSerial(source.firstSerial, count)
+  const nextSerial = nthSerial(source.firstSerial, Math.min(count, Math.max(0, quantity - 1)))
 
   return (
     <LabelPrint
@@ -62,6 +83,9 @@ export default async function LabelPrintPage({ searchParams }: { searchParams: P
       nextSerial={nextSerial}
       printed={count}
       total={quantity}
+      firstSerial={source.firstSerial}
+      printedSerials={printedRows}
+      request={latestRequest && latestRequest.status !== 'used' ? { ...latestRequest, mine: latestRequest.requestedBy === session.user.id } : null}
     />
   )
 }

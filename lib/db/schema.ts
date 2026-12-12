@@ -185,6 +185,9 @@ export const labelPrint = pgTable('label_print', {
     .references(() => technicalInstruction.id, { onDelete: 'cascade' }),
   templateId: integer('template_id').references(() => labelTemplate.id, { onDelete: 'set null' }),
   quantity: integer('quantity').notNull(),
+  copies: integer('copies').notNull().default(1),
+  kind: text('kind').$type<'new' | 'reprint'>().notNull().default('new'),
+  unlockId: integer('unlock_id'),
   status: text('status').$type<'reserved' | 'printed' | 'failed'>().notNull().default('reserved'),
   printerName: text('printer_name'),
   error: text('error'),
@@ -203,6 +206,25 @@ export const labelSerial = pgTable('label_serial', {
   status: text('status').$type<'reserved' | 'printed' | 'failed'>().notNull().default('reserved'),
   printCount: integer('print_count').notNull().default(0),
   printedAt: timestamp('printed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+})
+
+export const labelUnlockRequest = pgTable('label_unlock_request', {
+  id: serial('id').primaryKey(),
+  tiId: integer('ti_id')
+    .notNull()
+    .references(() => technicalInstruction.id, { onDelete: 'cascade' }),
+  fromSerial: text('from_serial').notNull(),
+  toSerial: text('to_serial').notNull(),
+  serialCount: integer('serial_count').notNull(),
+  copies: integer('copies').notNull().default(1),
+  reason: text('reason').notNull(),
+  status: text('status').$type<'pending' | 'approved' | 'rejected' | 'used'>().notNull().default('pending'),
+  requestedBy: text('requested_by').references(() => user.id, { onDelete: 'set null' }),
+  decidedBy: text('decided_by').references(() => user.id, { onDelete: 'set null' }),
+  decisionNote: text('decision_note'),
+  decidedAt: timestamp('decided_at'),
+  usedAt: timestamp('used_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 })
 
