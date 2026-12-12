@@ -160,6 +160,52 @@ export const workOrder = pgTable('work_order', {
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
+export const labelTemplate = pgTable('label_template', {
+  id: serial('id').primaryKey(),
+  itemCode: text('item_code').notNull(),
+  rowCount: integer('row_count').notNull(),
+  widthMm: numeric('width_mm').notNull().default('100'),
+  heightMm: numeric('height_mm').notNull().default('35'),
+  requiresLabel: boolean('requires_label').notNull().default(true),
+  requiresBarcode: boolean('requires_barcode').notNull().default(false),
+  barcodeSymbology: text('barcode_symbology').notNull().default('code128'),
+  barcodeValue: text('barcode_value').notNull().default('{{serial}}'),
+  printerName: text('printer_name'),
+  elements: jsonb('elements').$type<import('@/lib/labels/types').LabelElement[]>().notNull().default([]),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
+
+export const labelPrint = pgTable('label_print', {
+  id: serial('id').primaryKey(),
+  tiId: integer('ti_id')
+    .notNull()
+    .references(() => technicalInstruction.id, { onDelete: 'cascade' }),
+  templateId: integer('template_id').references(() => labelTemplate.id, { onDelete: 'set null' }),
+  quantity: integer('quantity').notNull(),
+  status: text('status').$type<'reserved' | 'printed' | 'failed'>().notNull().default('reserved'),
+  printerName: text('printer_name'),
+  error: text('error'),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  completedAt: timestamp('completed_at'),
+})
+
+export const labelSerial = pgTable('label_serial', {
+  id: serial('id').primaryKey(),
+  tiId: integer('ti_id')
+    .notNull()
+    .references(() => technicalInstruction.id, { onDelete: 'cascade' }),
+  printId: integer('print_id').references(() => labelPrint.id, { onDelete: 'set null' }),
+  serial: text('serial').notNull().unique(),
+  status: text('status').$type<'reserved' | 'printed' | 'failed'>().notNull().default('reserved'),
+  printCount: integer('print_count').notNull().default(0),
+  printedAt: timestamp('printed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+})
+
 export const technicalInstruction = pgTable('technical_instruction', {
   id: serial('id').primaryKey(),
   workOrderId: integer('work_order_id')
