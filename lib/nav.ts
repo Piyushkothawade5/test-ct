@@ -128,6 +128,14 @@ export const navigation: NavEntry[] = [
         roles: ['user', 'admin'],
         description: 'Design label templates and print serials against checked TIs.',
       },
+      {
+        key: 'label-unlock',
+        label: 'Label unlocks',
+        href: '/labels/unlock-requests',
+        icon: 'unlock',
+        roles: ['admin'],
+        description: 'Approve reprints once a TI has used all its serials.',
+      },
     ],
   },
   {
