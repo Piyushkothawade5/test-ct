@@ -1,6 +1,7 @@
 import 'server-only'
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import type { TiSheet } from './export-model'
+import { LOGO_PNG_BASE64, LOGO_SIZE } from './logo-data'
 
 /**
  * Single A4 page laid out like the previous TI print: bordered header, inline
@@ -82,7 +83,11 @@ export async function buildTiPdf(sheet: TiSheet): Promise<Uint8Array> {
   // Header
   const headerH = 40
   box(PAD_X, y, WIDTH, headerH)
-  draw('SHUBHADA', PAD_X + 8, y - headerH / 2 - 4, 95, { bold: true, size: 13 })
+  const logo = await doc.embedPng(Buffer.from(LOGO_PNG_BASE64, 'base64'))
+  const logoScale = Math.min(92 / LOGO_SIZE.width, (headerH - 10) / LOGO_SIZE.height)
+  const logoW = LOGO_SIZE.width * logoScale
+  const logoH = LOGO_SIZE.height * logoScale
+  page.drawImage(logo, { x: PAD_X + 6, y: y - headerH / 2 - logoH / 2, width: logoW, height: logoH })
   const rightW = 145
   const centerX = PAD_X + 105
   const centerW = WIDTH - 105 - rightW
