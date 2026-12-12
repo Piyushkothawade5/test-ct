@@ -1,6 +1,30 @@
 import type { CoreSlot } from '@/lib/items/types'
 
-export type LabelElementKind = 'text' | 'rect' | 'line' | 'barcode'
+export type LabelElementKind =
+  | 'text'
+  | 'textblock'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'diagonal'
+  | 'triangle'
+  | 'image'
+  | 'barcode'
+  | 'qrcode'
+  | 'datamatrix'
+  | 'pdf417'
+
+export const LINEAR_SYMBOLOGIES = [
+  { value: 'code128', label: 'Code 128' },
+  { value: 'code39', label: 'Code 39' },
+  { value: 'code93', label: 'Code 93' },
+  { value: 'interleaved2of5', label: 'Interleaved 2 of 5' },
+  { value: 'ean13', label: 'EAN-13' },
+  { value: 'ean8', label: 'EAN-8' },
+  { value: 'upca', label: 'UPC-A' },
+  { value: 'codabar', label: 'Codabar' },
+] as const
+export type LinearSymbology = (typeof LINEAR_SYMBOLOGIES)[number]['value']
 
 /** All positions and sizes are in millimetres from the top-left of the label. */
 export type LabelElement = {
@@ -10,14 +34,34 @@ export type LabelElement = {
   y: number
   w: number
   h: number
+  /** Clockwise rotation around the element's centre. */
+  rotation?: 0 | 90 | 180 | 270
+  /** Print white on a black background. */
+  reverse?: boolean
   /** Text content; may contain {{field}} placeholders filled from the database. */
   text?: string
   fontSize?: number
   bold?: boolean
   align?: 'left' | 'center' | 'right'
-  /** Border thickness in mm for rect and line. */
+  /** Border thickness in mm for shapes and lines. */
   stroke?: number
+  /** Fill shapes solid black instead of drawing an outline. */
+  filled?: boolean
+  /** Corner rounding of a box, in mm. */
+  radius?: number
+  /** Direction of a diagonal line: down to the right, or up to the right. */
+  direction?: 'down' | 'up'
+  /** Barcode data; may contain {{field}} placeholders. Falls back to the template barcode value. */
+  data?: string
+  symbology?: LinearSymbology
+  /** Human readable text under (or over) a 1D barcode. */
+  showText?: boolean
+  textAbove?: boolean
+  /** PNG or JPEG data URL for image elements. */
+  src?: string
 }
+
+export const BARCODE_KINDS: LabelElementKind[] = ['barcode', 'qrcode', 'datamatrix', 'pdf417']
 
 export type LabelTemplate = {
   id: number | null

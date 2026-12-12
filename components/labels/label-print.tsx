@@ -110,13 +110,10 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
                 widthMm={template.widthMm}
                 heightMm={template.heightMm}
                 scale={scale}
-                selectedId={null}
-                values={{ ...values, drg }}
+                values={{ ...values, drg, serial: nextSerial }}
                 preview
-                barcodeValue={template.barcodeValue.replace(/\{\{\s*serial\s*\}\}/g, nextSerial)}
+                barcodeValue={template.barcodeValue}
                 showBarcode={template.requiresBarcode}
-                onSelect={() => {}}
-                onChange={() => {}}
               />
             </Flex>
             <Typography.Text type="secondary">
