@@ -46,7 +46,7 @@ export function AntdProvider({ children }: { children: React.ReactNode }) {
             Button: { controlHeightLG: 44, fontWeight: 600 },
             Input: { controlHeightLG: 44 },
             Layout: {
-              headerBg: theme.primaryDark,
+              headerBg: '#141414',
               headerHeight: 64,
               headerPadding: '0 16px',
               siderBg: palette.paper,

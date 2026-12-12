@@ -50,7 +50,7 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
         <Avatar
           size={32}
           icon={<UserOutlined />}
-          style={{ backgroundColor: token.colorPrimaryBg, color: token.colorPrimary }}
+          style={{ backgroundColor: 'rgba(255, 255, 255, 0.12)', color: token.colorTextLightSolid }}
         />
       </button>
     </Dropdown>
