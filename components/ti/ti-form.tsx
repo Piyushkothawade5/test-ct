@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Alert, App, Button, Card, Col, Descriptions, Flex, Form, Input, InputNumber, Modal, Row, Select, Space, Steps, Typography } from 'antd'
-import { CheckOutlined, CloseOutlined, LeftOutlined, LockOutlined, RightOutlined, SaveOutlined, SendOutlined, UndoOutlined } from '@ant-design/icons'
+import { CheckOutlined, CloseOutlined, FileExcelOutlined, FilePdfOutlined, LeftOutlined, LockOutlined, RightOutlined, SaveOutlined, SendOutlined, UndoOutlined } from '@ant-design/icons'
 import { checkTiAction, rejectTiAction, reopenTiAction, saveTiAction } from '@/app/actions/ti'
 import { correctionFields, type TiCorrection, type TiInput, type TiRow } from '@/lib/ti/types'
 import { TiStatusTag } from './ti-status-tag'
@@ -183,7 +183,13 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
             <TiStatusTag status={ti.status} prepared={prepared} />
             {locked ? <LockOutlined aria-label="Locked" /> : null}
           </Space>
-          <Space>
+          <Space wrap>
+            <Button icon={<FileExcelOutlined />} href={`/api/ti/${ti.id}/export?format=xlsx`}>
+              Excel
+            </Button>
+            <Button icon={<FilePdfOutlined />} href={`/api/ti/${ti.id}/export?format=pdf`}>
+              PDF
+            </Button>
             <Link href={previousId ? `/ti/view/${previousId}${suffix}` : '#'} aria-disabled={!previousId}>
               <Button icon={<LeftOutlined />} disabled={!previousId}>
                 Previous
