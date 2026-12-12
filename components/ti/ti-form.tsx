@@ -3,7 +3,19 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Alert, App, Button, Card, Col, Descriptions, Flex, Form, Input, InputNumber, Modal, Row, Select, Space, Steps, Typography } from 'antd'
+import { Alert, App, Button, Card, Col, ConfigProvider, Descriptions, Flex, Form, Input, InputNumber, Modal, Row, Select, Space, Steps, Typography } from 'antd'
+import type { ThemeConfig } from 'antd'
+
+// Locked/read-only fields keep full-contrast text so values stay readable.
+const readableDisabledTheme: ThemeConfig = {
+  token: {
+    colorTextDisabled: 'rgba(0, 0, 0, 0.88)',
+    colorBgContainerDisabled: '#f5f5f5',
+  },
+  components: {
+    Select: { multipleItemColorDisabled: 'rgba(0, 0, 0, 0.88)', multipleItemBorderColorDisabled: '#d9d9d9' },
+  },
+}
 import { CheckOutlined, CloseOutlined, FileExcelOutlined, FilePdfOutlined, LeftOutlined, LockOutlined, RightOutlined, SaveOutlined, SendOutlined, UndoOutlined } from '@ant-design/icons'
 import { checkTiAction, rejectTiAction, reopenTiAction, saveTiAction } from '@/app/actions/ti'
 import { correctionFields, type TiCorrection, type TiInput, type TiRow } from '@/lib/ti/types'
@@ -280,6 +292,7 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
         </Col>
 
         <Col xs={24} xl={16}>
+          <ConfigProvider theme={readableDisabledTheme}>
           <Form form={form} layout="vertical" initialValues={toForm(ti)} disabled={!editable || pending} requiredMark="optional">
             <Card title="Electrical details" size="small">
               <Row gutter={16}>
@@ -427,6 +440,7 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
               </Row>
             </Card>
           </Form>
+          </ConfigProvider>
         </Col>
       </Row>
 
