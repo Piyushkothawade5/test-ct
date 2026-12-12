@@ -227,9 +227,14 @@ export function TiForm({ ti, canEdit, canReview, isAdmin, userId, previousId, ne
             {
               title: 'Print labels',
               description: locked ? (
-                <a href={`/label-designer?item=${encodeURIComponent(order.itemCode)}&ti=${ti.id}`} target="_blank" rel="noopener noreferrer">
-                  Open label page
-                </a>
+                <Space size={8} wrap>
+                  <a href={`/label-print?ti=${ti.id}`} target="_blank" rel="noopener noreferrer">
+                    Print
+                  </a>
+                  <a href={`/label-designer?item=${encodeURIComponent(order.itemCode)}&ti=${ti.id}`} target="_blank" rel="noopener noreferrer">
+                    Design
+                  </a>
+                </Space>
               ) : (
                 'After check'
               ),
