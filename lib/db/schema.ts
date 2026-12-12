@@ -1,4 +1,9 @@
-import { pgTable, text, timestamp, boolean, serial } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, boolean, serial, integer, jsonb, numeric, customType } from 'drizzle-orm/pg-core'
+import type { CoreSlot, WindingSegment } from '@/lib/items/types'
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+})
 
 export const notification = pgTable('notification', {
   id: serial('id').primaryKey(),
@@ -60,4 +65,55 @@ export const verification = pgTable('verification', {
   expiresAt: timestamp('expiresAt').notNull(),
   createdAt: timestamp('createdAt').defaultNow(),
   updatedAt: timestamp('updatedAt').defaultNow(),
+})
+
+export const swgSize = pgTable('swg_size', {
+  gauge: integer('gauge').primaryKey(),
+  diameterMm: numeric('diameter_mm').notNull(),
+})
+
+export const coreMaterial = pgTable('core_material', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  active: boolean('active').notNull().default(true),
+})
+
+export const item = pgTable('item', {
+  id: serial('id').primaryKey(),
+  itemCode: text('item_code').notNull().unique(),
+  itemType: text('item_type').$type<'CT' | 'VT'>().notNull().default('CT'),
+  ctType: text('ct_type'),
+  customerPartCode: text('customer_part_code'),
+  defaultCustomer: text('default_customer'),
+  primaryRatios: jsonb('primary_ratios').$type<number[]>().notNull().default([]),
+  secondaryRatios: jsonb('secondary_ratios').$type<number[]>().notNull().default([]),
+  cores: jsonb('cores').$type<CoreSlot[]>().notNull().default([]),
+  windings: jsonb('windings').$type<WindingSegment[]>().notNull().default([]),
+  bil: text('bil'),
+  frequencyHz: integer('frequency_hz'),
+  stc: text('stc'),
+  secondaryConnection: text('secondary_connection'),
+  wireLengthMm: integer('wire_length_mm'),
+  wireColour: text('wire_colour'),
+  secondaryTerminal: text('secondary_terminal'),
+  dimensions: text('dimensions'),
+  referenceStandard: text('reference_standard'),
+  insulationClass: text('insulation_class'),
+  gaDrawing: text('ga_drawing'),
+  createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+  updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+})
+
+export const itemDrawing = pgTable('item_drawing', {
+  itemId: integer('item_id')
+    .primaryKey()
+    .references(() => item.id, { onDelete: 'cascade' }),
+  fileName: text('file_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  data: bytea('data').notNull(),
+  uploadedBy: text('uploaded_by').references(() => user.id, { onDelete: 'set null' }),
+  uploadedAt: timestamp('uploaded_at').notNull().defaultNow(),
 })
