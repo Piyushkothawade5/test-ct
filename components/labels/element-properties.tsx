@@ -59,7 +59,13 @@ export function ElementProperties({ element: el, fallbackBarcode, onChange, onRe
             <InputNumber size="small" min={2} max={72} step={0.5} prefix="pt" value={el.fontSize} onChange={(v) => onChange({ fontSize: num(v, 8) })} style={{ flex: 1 }} aria-label="Font size" />
             <Switch checkedChildren="Bold" unCheckedChildren="Bold" checked={!!el.bold} onChange={(v) => onChange({ bold: v })} aria-label="Bold" />
           </Flex>
-          <Segmented size="small" block value={el.align ?? 'left'} onChange={(v) => onChange({ align: v as LabelElement['align'] })} options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }]} />
+          {el.kind === 'text' ? (
+  <Flex gap={8} align="center">
+  <Switch size="small" checked={!!el.fit} onChange={(v) => onChange({ fit: v })} aria-label="Shrink to fit box width" />
+  <span>Shrink to fit box width</span>
+  </Flex>
+  ) : null}
+  <Segmented size="small" block value={el.align ?? 'left'} onChange={(v) => onChange({ align: v as LabelElement['align'] })} options={[{ value: 'left', label: 'Left' }, { value: 'center', label: 'Center' }, { value: 'right', label: 'Right' }]} />
         </Flex>
       ) : null}
 

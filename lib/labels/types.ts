@@ -41,6 +41,8 @@ export type LabelElement = {
   /** Text content; may contain {{field}} placeholders filled from the database. */
   text?: string
   fontSize?: number
+  /** Shrink a single-line text to fit its box width. Off by default so every text keeps its exact size. */
+  fit?: boolean
   bold?: boolean
   align?: 'left' | 'center' | 'right'
   /** Border thickness in mm for shapes and lines. */

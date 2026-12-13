@@ -128,7 +128,7 @@ function drawText(ctx: Ctx, el: LabelElement, text: string, color: ReturnType<ty
   } else {
     lines = text.split('\n')
     const widest = Math.max(...lines.map((l) => font.widthOfTextAtSize(l, base)), 0)
-    if (widest > w && w > 0) size = Math.max(3, (base * w) / widest)
+    if (el.fit && widest > w && w > 0) size = Math.max(3, (base * w) / widest)
   }
   const top = ctx.pageH - el.y * MM
   lines.forEach((line, i) => {
