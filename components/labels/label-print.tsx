@@ -44,21 +44,25 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
   const [quantity, setQuantity] = useState(Math.min(left, 1) || 1)
   const [copies, setCopies] = useState(1)
   const [drg, setDrg] = useState('')
-  const [printer, setPrinter] = useState<string | undefined>(template.printerName ?? undefined)
+  const [chosenPrinter, setChosenPrinter] = useState<string | undefined>(template.printerName ?? undefined)
   const [dpi, setDpi] = useState<number>(203)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const storedPrinter = readStored(PRINTER_KEY)
     const storedDpi = Number(readStored(DPI_KEY))
-    if (storedPrinter) setPrinter(storedPrinter)
+    if (storedPrinter) setChosenPrinter(storedPrinter)
     if (storedDpi) setDpi(storedDpi)
   }, [])
 
-  const { data: printers, error: qzError, isLoading, mutate } = useSWR('qz-printers', listQzPrinters, { shouldRetryOnError: false, revalidateOnFocus: false })
+  const { data, error: qzError, isLoading, mutate } = useSWR('qz-printers', listQzPrinters, { shouldRetryOnError: false, revalidateOnFocus: false })
+  const printers = data?.printers ?? []
+  // A remembered or template printer name may not exist on THIS computer. Use it only if QZ lists it,
+  // otherwise fall back to this computer's default printer (same as the working label-designer repo).
+  const printer = chosenPrinter && printers.includes(chosenPrinter) ? chosenPrinter : (data?.defaultPrinter ?? printers[0])
 
   const choosePrinter = (name: string) => {
-    setPrinter(name)
+    setChosenPrinter(name)
     window.localStorage.setItem(PRINTER_KEY, name)
   }
   const chooseDpi = (value: number) => {
@@ -160,7 +164,7 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
                   placeholder={isLoading ? 'Connecting to QZ Tray' : 'Select printer'}
                   value={printer}
                   onChange={choosePrinter}
-                  options={(printers ?? []).map((p) => ({ value: p, label: p }))}
+                  options={printers.map((p) => ({ value: p, label: p }))}
                   aria-label="Printer"
                 />
                 <Button icon={<ReloadOutlined />} aria-label="Refresh printers" onClick={() => mutate()} />
