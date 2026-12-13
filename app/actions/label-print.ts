@@ -18,6 +18,30 @@ export type PrepareResult =
   | { ok: true; printId: number; serials: string[]; copies: number; widthMm: number; heightMm: number; pdfBase64: string }
   | { ok: false; error: string }
 
+/**
+ * Next.js hides a thrown server-action error in production ("Minified React error #441"),
+ * which leaves the print page with no way to say what went wrong. Wrapping the action turns
+ * the throw into a normal { ok: false } result carrying the real reason.
+ */
+function describe(error: unknown): string {
+  if (typeof error === 'object' && error !== null) {
+    const e = error as { message?: string; code?: string; detail?: string; constraint?: string; table?: string }
+    const parts = [e.message, e.detail, e.constraint && `constraint ${e.constraint}`, e.table && `table ${e.table}`, e.code && `code ${e.code}`]
+    const text = parts.filter(Boolean).join(' — ')
+    if (text) return text
+  }
+  return String(error)
+}
+
+async function guarded(label: string, run: () => Promise<PrepareResult>): Promise<PrepareResult> {
+  try {
+    return await run()
+  } catch (error) {
+    console.error(`[label-print] ${label} failed`, error)
+    return { ok: false, error: `${label}: ${describe(error)}` }
+  }
+}
+
 const newPrintInput = z.object({
   tiId: z.number().int().positive(),
   quantity: z.number().int().min(1).max(500),
@@ -61,6 +85,10 @@ async function releaseStaleReservations(tiId: number) {
 
 /** Reserves the next serial numbers and builds the PDF. Nothing counts as printed until the printer confirms. */
 export async function prepareLabelPrintAction(raw: unknown): Promise<PrepareResult> {
+  return guarded('Preparing the labels', () => prepareLabelPrintImpl(raw))
+}
+
+async function prepareLabelPrintImpl(raw: unknown): Promise<PrepareResult> {
   const actor = await getLabelUser()
   if (!actor) return { ok: false, error: 'You do not have access to print labels.' }
   const parsed = newPrintInput.safeParse(raw)
@@ -108,6 +136,10 @@ const reprintInput = z.object({
 
 /** Prints an admin-approved range of serials that were already printed once. */
 export async function prepareReprintAction(raw: unknown): Promise<PrepareResult> {
+  return guarded('Preparing the reprint', () => prepareReprintImpl(raw))
+}
+
+async function prepareReprintImpl(raw: unknown): Promise<PrepareResult> {
   const actor = await getLabelUser()
   if (!actor) return { ok: false, error: 'You do not have access to print labels.' }
   const parsed = reprintInput.safeParse(raw)
@@ -218,12 +250,19 @@ async function finishPrint(printId: number, printed: boolean, error?: string) {
 }
 
 export async function completeLabelPrintAction(printId: number, printed: boolean, error?: string): Promise<{ ok: boolean }> {
-  const actor = await getLabelUser()
-  if (!actor || !Number.isInteger(printId)) return { ok: false }
-  const [print] = await db.select({ createdBy: labelPrint.createdBy }).from(labelPrint).where(eq(labelPrint.id, printId)).limit(1)
-  if (!print || print.createdBy !== actor.userId) return { ok: false }
-  await finishPrint(printId, printed, typeof error === 'string' ? error : undefined)
-  return { ok: true }
+  // Never throws: this runs after the printer already has the job, so a bookkeeping
+  // failure here must not be reported to the user as a failed print.
+  try {
+    const actor = await getLabelUser()
+    if (!actor || !Number.isInteger(printId)) return { ok: false }
+    const [print] = await db.select({ createdBy: labelPrint.createdBy }).from(labelPrint).where(eq(labelPrint.id, printId)).limit(1)
+    if (!print || print.createdBy !== actor.userId) return { ok: false }
+    await finishPrint(printId, printed, typeof error === 'string' ? error : undefined)
+    return { ok: true }
+  } catch (bookkeepingError) {
+    console.error('[label-print] recording the print failed', bookkeepingError)
+    return { ok: false }
+  }
 }
 
 const unlockInput = z.object({
