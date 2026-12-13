@@ -23,6 +23,7 @@ const element = z.object({
   text: z.string().max(2000).optional(),
   fontSize: z.number().min(2).max(72).optional(),
   bold: z.boolean().optional(),
+  stretch: z.boolean().optional(),
   align: z.enum(['left', 'center', 'right']).optional(),
   stroke: z.number().min(0).max(5).optional(),
   filled: z.boolean().optional(),
