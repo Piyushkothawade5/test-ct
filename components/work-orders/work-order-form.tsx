@@ -85,6 +85,7 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
   const [poOptions, setPoOptions] = useState<Option[]>([])
   const [saving, startSaving] = useTransition()
   const requestId = useRef(0)
+  const promptOpen = useRef(false)
   const draftKey = 'wo-form-draft'
 
   useEffect(() => {
@@ -104,7 +105,12 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
   }, [])
 
   const offerToCreateItem = (itemCode: string) => {
+    if (promptOpen.current) return
+    promptOpen.current = true
     modal.confirm({
+      afterClose: () => {
+        promptOpen.current = false
+      },
       title: 'Item code does not exist',
       content: `Item code ${itemCode} is not in the Item master. Do you want to add it now? Your Work Order details will be kept and restored when you return.`,
       okText: 'Add item',
@@ -141,7 +147,11 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
       }
     } else {
       setPreview(null)
-      form.setFields([{ name: 'itemCode', errors: [result.fieldErrors?.itemCode ?? result.error] }])
+      const message = result.fieldErrors?.itemCode ?? result.error
+      form.setFields([{ name: 'itemCode', errors: [message] }])
+      if (message === 'Select a valid item from the Item master' && values.itemCode.trim()) {
+        offerToCreateItem(values.itemCode.trim())
+      }
     }
   }
 
@@ -280,6 +290,9 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
                     void refreshPreview()
                   }}
                   onBlur={() => void refreshPreview()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void refreshPreview()
+                  }}
                 />
               </Form.Item>
               <Form.Item name="woNumber" label="Work Order Number" rules={rule('woNumber', 'Work Order Number')}>
