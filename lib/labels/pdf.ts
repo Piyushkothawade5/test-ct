@@ -1,5 +1,6 @@
 import {
   PDFDocument,
+  concatTransformationMatrix,
   StandardFonts,
   popGraphicsState,
   pushGraphicsState,
@@ -131,6 +132,14 @@ function drawText(ctx: Ctx, el: LabelElement, text: string, color: ReturnType<ty
     if (el.fit && widest > w && w > 0) size = Math.max(3, (base * w) / widest)
   }
   const top = ctx.pageH - el.y * MM
+  if (el.kind === 'text' && el.stretch) {
+    const widest = Math.max(...lines.map((l) => font.widthOfTextAtSize(l, base)), 0)
+    const sx = widest > 0 && w > 0 ? w / widest : 1
+    ctx.page.pushOperators(pushGraphicsState(), concatTransformationMatrix(sx, 0, 0, 1, el.x * MM, 0))
+    lines.forEach((line, i) => ctx.page.drawText(line, { x: 0, y: top - base * 0.85 - i * base * 1.15, size: base, font, color }))
+    ctx.page.pushOperators(popGraphicsState())
+    return
+  }
   lines.forEach((line, i) => {
     const lineWidth = font.widthOfTextAtSize(line, size)
     const offset = el.align === 'center' ? (w - lineWidth) / 2 : el.align === 'right' ? w - lineWidth : 0

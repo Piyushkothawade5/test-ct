@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { barcodeGeometry, barcodeLayout, barcodeRects } from '@/lib/labels/barcode'
 import { fillText } from '@/lib/labels/rows'
 import { PT_TO_MM, isStrokeOnly, shapePath, wrapText } from '@/lib/labels/shapes'
@@ -45,7 +45,7 @@ function measure(text: string, sizeMm: number, bold: boolean): number {
   return (measureCtx.measureText(text).width / 100) * sizeMm
 }
 
-function ElementShape({ el, values, preview, fallbackBarcode }: { el: LabelElement; values: Record<string, string>; preview: boolean; fallbackBarcode: string }) {
+function ElementShape({ el, values, preview, fallbackBarcode, hidden }: { el: LabelElement; values: Record<string, string>; preview: boolean; fallbackBarcode: string; hidden?: boolean }) {
   const ink = el.reverse ? '#fff' : INK
   const background = el.reverse ? <rect x={el.x} y={el.y} width={el.w} height={Math.max(el.h, el.stroke ?? 0.3)} fill={INK} /> : null
 
@@ -114,6 +114,23 @@ function ElementShape({ el, values, preview, fallbackBarcode }: { el: LabelEleme
     lines = text.split('\n')
     const widest = Math.max(...lines.map((l) => measure(l, base, bold)), 0)
     if (el.fit && widest > el.w && el.w > 0) size = Math.max((3 * 25.4) / 72, (base * el.w) / widest)
+  }
+  if (hidden) return background
+  if (el.kind === 'text' && el.stretch) {
+    const natural = Math.max(...lines.map((l) => measure(l, base, bold)), 0)
+    const sx = natural > 0 && el.w > 0 ? el.w / natural : 1
+    return (
+      <>
+        {background}
+        <text transform={`translate(${el.x} ${el.y}) scale(${sx} 1)`} fontSize={base} fontWeight={bold ? 700 : 400} fontFamily={FONT} fill={ink} style={{ whiteSpace: 'pre' }}>
+          {lines.map((line, i) => (
+            <tspan key={i} x={0} y={base * 0.85 + i * base * 1.15}>
+              {line}
+            </tspan>
+          ))}
+        </text>
+      </>
+    )
   }
   const anchor = el.align === 'center' ? 'middle' : el.align === 'right' ? 'end' : 'start'
   const tx = el.align === 'center' ? el.x + el.w / 2 : el.align === 'right' ? el.x + el.w : el.x
@@ -202,6 +219,8 @@ export function LabelCanvas({
   onCursor,
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const cancelEdit = useRef(false)
   const drag = useRef<{
     mode: 'move' | Handle
     sx: number
@@ -233,6 +252,18 @@ export function LabelCanvas({
     const origin = new Map<string, { x: number; y: number; w: number; h: number; rotation: number }>()
     for (const item of elements) {
       if ((mode === 'move' ? ids : [el.id]).includes(item.id)) origin.set(item.id, { x: item.x, y: item.y, w: item.w, h: item.h, rotation: item.rotation ?? 0 })
+    }
+    if (mode !== 'move' && el.kind === 'text' && !el.stretch) {
+      // First resize: lock the box to the text's current width so nothing jumps.
+      const shown = preview ? fillText(el.text ?? '', values) : el.text ?? ''
+      const natural = Math.max(...shown.split('\n').map((l) => measure(l, (el.fontSize ?? 8) * PT_TO_MM, !!el.bold)), 0)
+      const o = origin.get(el.id)
+      if (o && natural > 0) {
+        const shift = el.align === 'center' ? (o.w - natural) / 2 : el.align === 'right' ? o.w - natural : 0
+        o.x += shift
+        o.w = natural
+        onChange?.(el.id, { x: o.x, w: natural, stretch: true })
+      }
     }
     const p = toMm(event)
     drag.current = { mode, sx: p.x, sy: p.y, origin, started: false }
@@ -272,6 +303,19 @@ export function LabelCanvas({
         y = o.y + o.h - h
       }
       if (el && (el.kind === 'qrcode' || el.kind === 'datamatrix') && d.mode.length === 2) h = w
+      if (el?.kind === 'text') {
+        // Width only stretches the text sideways; height only changes the glyph size.
+        const changesHeight = d.mode.includes('n') || d.mode.includes('s')
+        if (!changesHeight) {
+          onChange(id, { x, w, stretch: true })
+          continue
+        }
+        const fontSize = Math.max(3, Math.round((h / 1.15 / PT_TO_MM) * 10) / 10)
+        const fitted = fontSize * PT_TO_MM * 1.15
+        if (d.mode.includes('n')) y = o.y + o.h - fitted
+        onChange(id, { x, y, w, h: fitted, fontSize, stretch: true })
+        continue
+      }
       onChange(id, { x, y, w, h })
     }
   }
@@ -296,6 +340,19 @@ export function LabelCanvas({
       style={{ display: 'block', background: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,0.18)', overflow: 'visible', touchAction: 'none', userSelect: 'none' }}
       onPointerDown={(event) => {
         if (interactive && event.target === event.currentTarget) onSelect?.(null, false)
+      }}
+      onDoubleClick={(event) => {
+        if (!interactive) return
+        const rect = svgRef.current?.getBoundingClientRect()
+        if (!rect) return
+        const px = (event.clientX - rect.left) / scale
+        const py = (event.clientY - rect.top) / scale
+        const hit = [...elements].reverse().find((e) => (e.kind === 'text' || e.kind === 'textblock') && px >= e.x && px <= e.x + e.w && py >= e.y && py <= e.y + Math.max(e.h, 1))
+        if (!hit) return
+        drag.current = null
+        cancelEdit.current = false
+        onSelect?.(hit.id, false)
+        setEditingId(hit.id)
       }}
       onPointerMove={move}
       onPointerUp={end}
@@ -322,8 +379,8 @@ export function LabelCanvas({
         return (
           <g key={el.id} transform={rotation ? `rotate(${rotation} ${cx} ${cy})` : undefined}>
             {zone ? <rect {...zone} width={zone.w} height={zone.h} fill="#fa8c16" opacity={0.18} pointerEvents="none" /> : null}
-            <ElementShape el={el} values={values} preview={preview} fallbackBarcode={barcodeValue} />
-            {interactive ? (
+            <ElementShape el={el} values={values} preview={preview} fallbackBarcode={barcodeValue} hidden={editingId === el.id} />
+            {interactive && editingId !== el.id ? (
               <rect
                 x={el.x - 0.4}
                 y={el.y - 0.4}
@@ -335,6 +392,55 @@ export function LabelCanvas({
               >
                 <title>{el.kind}</title>
               </rect>
+            ) : null}
+            {editingId === el.id ? (
+              <foreignObject x={el.x} y={el.y} width={Math.max(el.w, 20)} height={Math.max(el.h, (el.fontSize ?? 8) * PT_TO_MM * 1.15)}>
+                <textarea
+                  autoFocus
+                  defaultValue={el.text ?? ''}
+                  aria-label="Edit text"
+                  spellCheck={false}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+                    if (event.key === 'Escape') {
+                      cancelEdit.current = true
+                      event.currentTarget.blur()
+                    } else if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault()
+                      event.currentTarget.blur()
+                    }
+                  }}
+                  onBlur={(event) => {
+                    const value = event.currentTarget.value
+                    if (!cancelEdit.current && value !== (el.text ?? '')) {
+                      onBeginChange?.()
+                      onChange?.(el.id, { text: value })
+                    }
+                    setEditingId(null)
+                  }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    boxSizing: 'border-box',
+                    margin: 0,
+                    padding: 0,
+                    border: `${1 / scale}px solid ${SELECT}`,
+                    outline: 'none',
+                    resize: 'none',
+                    overflow: 'hidden',
+                    background: 'rgba(255,255,255,0.92)',
+                    color: INK,
+                    fontFamily: FONT,
+                    fontWeight: el.bold ? 700 : 400,
+                    fontSize: (el.fontSize ?? 8) * PT_TO_MM,
+                    lineHeight: 1.15,
+                    whiteSpace: el.kind === 'text' ? 'pre' : 'pre-wrap',
+                    textAlign: el.align ?? 'left',
+                    userSelect: 'text',
+                  }}
+                />
+              </foreignObject>
             ) : null}
           </g>
         )
