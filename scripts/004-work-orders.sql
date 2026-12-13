@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS work_order_serial_idx ON work_order (serial_prefix, s
 -- Admin-editable rules. Business logic reads these; nothing is hardcoded in code.
 INSERT INTO app_setting (key, value) VALUES
   ('ti.numbering', '{"pattern":"TI/{fy}/{seq}","sequencePadding":4,"fiscalYearStartMonth":4}'::jsonb),
-  ('serial.rule', '{"pattern":"{code}{yy}-{seq}","sequencePadding":5,"ctTypeCodes":{"Measuring":"M","Protection":"P","Measuring & Protection":"MP","PS Class":"PS"}}'::jsonb),
+  ('serial.rule', '{"pattern":"{yymm}{code}{seq}","sequencePadding":5,"ctTypeCodes":{"Measuring":"M","Protection":"P","Measuring & Protection":"MP","PS Class":"PS"}}'::jsonb),
   ('workorder.required', '["itemCode","woNumber","customer","poNumber","quantity"]'::jsonb),
   ('workorder.specification', '[{"label":"CT type","source":"ctType"},{"label":"Ratio","source":"ratio"},{"label":"Rated voltage","source":"ratedVoltage"},{"label":"Insulation level","source":"bil"},{"label":"Frequency","source":"frequencyHz","suffix":" Hz"},{"label":"STC","source":"stc"},{"label":"Standard","source":"referenceStandard"}]'::jsonb)
 ON CONFLICT (key) DO NOTHING;

@@ -41,7 +41,7 @@ export function buildSpecification(record: ItemRecordRow, fields: SpecField[]): 
     .join(' | ')
 }
 
-export function serialPrefix(rule: SerialRule, ctType: string | null, fyStart: number): string {
+export function serialPrefix(rule: SerialRule, ctType: string | null, fyStart: number, date: Date = new Date()): string {
   const code = ctType ? rule.ctTypeCodes[ctType] : undefined
   if (!code) {
     throw new SettingsError(
@@ -50,7 +50,12 @@ export function serialPrefix(rule: SerialRule, ctType: string | null, fyStart: n
         : 'This item has no CT type, so a serial range cannot be generated.',
     )
   }
-  return rule.pattern.replace('{code}', code).replace('{yy}', pad(fyStart % 100, 2)).replace('{seq}', '')
+  const yymm = pad(date.getFullYear() % 100, 2) + pad(date.getMonth() + 1, 2)
+  return rule.pattern
+    .replace('{yymm}', yymm)
+    .replace('{code}', code)
+    .replace('{yy}', pad(fyStart % 100, 2))
+    .replace('{seq}', '')
 }
 
 export const serialLabel = (rule: SerialRule, prefix: string, start: number, end: number) => {

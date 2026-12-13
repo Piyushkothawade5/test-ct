@@ -8,6 +8,8 @@ import type { CtRules, CtTypeUsage } from '@/lib/settings/master'
 type Row = { key: number; type: string; code: string }
 
 const pad = (n: number, width: number) => String(n).padStart(width, '0')
+const now = new Date()
+const yymmNow = pad(now.getFullYear() % 100, 2) + pad(now.getMonth() + 1, 2)
 
 export function CtTypeRules({ rules, usage }: { rules: CtRules; usage: CtTypeUsage[] }) {
   const { message } = App.useApp()
@@ -26,7 +28,7 @@ export function CtTypeRules({ rules, usage }: { rules: CtRules; usage: CtTypeUsa
     setNextKey((k) => k + 1)
   }
 
-  const example = (code: string) => pattern.replace('{code}', code || 'XX').replace('{yy}', '26').replace('{seq}', pad(1, padding || 1))
+  const example = (code: string) => pattern.replace('{yymm}', yymmNow).replace('{code}', code || 'XX').replace('{yy}', '26').replace('{seq}', pad(1, padding || 1))
 
   const save = () =>
     start(async () => {
@@ -45,7 +47,7 @@ export function CtTypeRules({ rules, usage }: { rules: CtRules; usage: CtTypeUsa
       <Card title="Serial number format" size="small">
         <Flex vertical gap={12}>
           <Typography.Text type="secondary">
-            Tokens: <code>{'{code}'}</code> CT type code, <code>{'{yy}'}</code> financial year, <code>{'{seq}'}</code> running number. Changes apply to new Work Orders; existing serial ranges are not renumbered.
+            Tokens: <code>{'{yymm}'}</code> year and month, <code>{'{code}'}</code> CT type abbreviation, <code>{'{seq}'}</code> running number (restarts each month). Changes apply to new Work Orders; existing serial ranges are not renumbered.
           </Typography.Text>
           <Flex gap={12} wrap>
             <Flex vertical gap={4} style={{ flex: 1, minWidth: 220 }}>

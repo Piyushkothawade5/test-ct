@@ -62,7 +62,7 @@ export async function loadCtRules(): Promise<CtRules> {
   const [row] = await db.select({ value: appSetting.value }).from(appSetting).where(eq(appSetting.key, 'serial.rule')).limit(1)
   const value = (row?.value ?? {}) as Partial<CtRules>
   return {
-    pattern: typeof value.pattern === 'string' ? value.pattern : '{code}{yy}-{seq}',
+    pattern: typeof value.pattern === 'string' ? value.pattern : '{yymm}{code}{seq}',
     sequencePadding: typeof value.sequencePadding === 'number' ? value.sequencePadding : 5,
     ctTypeCodes: value.ctTypeCodes && typeof value.ctTypeCodes === 'object' ? value.ctTypeCodes : {},
   }
