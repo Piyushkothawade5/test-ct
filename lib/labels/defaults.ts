@@ -12,7 +12,8 @@ export function defaultElements(rows: number, widthMm: number, heightMm: number)
   const textW = widthMm - drgW - pad * 3
   const lines = 5 + rows
   const lineH = (heightMm - pad * 2) / lines
-  const fontSize = Math.max(4, Math.min(11, lineH * PT_PER_MM * 0.85))
+  // One size for every line so the label reads evenly; 8 pt fits the longest row on a 100 mm label.
+  const fontSize = Math.max(4, Math.min(8 * (textW / 68), lineH * PT_PER_MM * 0.85))
   const text = (t: string, line: number, extra: Partial<LabelElement> = {}): LabelElement => ({
     id: newId(),
     kind: 'text',

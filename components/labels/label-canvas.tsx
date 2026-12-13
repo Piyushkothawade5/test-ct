@@ -113,7 +113,7 @@ function ElementShape({ el, values, preview, fallbackBarcode }: { el: LabelEleme
   } else {
     lines = text.split('\n')
     const widest = Math.max(...lines.map((l) => measure(l, base, bold)), 0)
-    if (widest > el.w && el.w > 0) size = Math.max((3 * 25.4) / 72, (base * el.w) / widest)
+    if (el.fit && widest > el.w && el.w > 0) size = Math.max((3 * 25.4) / 72, (base * el.w) / widest)
   }
   const anchor = el.align === 'center' ? 'middle' : el.align === 'right' ? 'end' : 'start'
   const tx = el.align === 'center' ? el.x + el.w / 2 : el.align === 'right' ? el.x + el.w : el.x
