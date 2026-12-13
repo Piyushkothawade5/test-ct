@@ -8,7 +8,7 @@ import useSWR from 'swr'
 import { Alert, App, Button, Card, Flex, Input, InputNumber, Select, Space, Tag, Typography } from 'antd'
 import { ArrowLeftOutlined, PrinterOutlined, ReloadOutlined } from '@ant-design/icons'
 import { completeLabelPrintAction, prepareLabelPrintAction, prepareReprintAction, type PrepareResult } from '@/app/actions/label-print'
-import { listQzPrinters, printPdfWithQz } from '@/lib/labels/qz'
+import { listQzPrinters, printPdfWithQz, printQzTestLabel, qzLog } from '@/lib/labels/qz'
 import { nthSerial } from '@/lib/labels/serials'
 import type { LabelTemplate } from '@/lib/labels/types'
 import { LabelUnlock, type UnlockRequestInfo } from './label-unlock'
@@ -47,6 +47,7 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
   const [chosenPrinter, setChosenPrinter] = useState<string | undefined>(template.printerName ?? undefined)
   const [dpi, setDpi] = useState<number>(203)
   const [busy, setBusy] = useState(false)
+  const [testing, setTesting] = useState(false)
 
   useEffect(() => {
     const storedPrinter = readStored(PRINTER_KEY)
@@ -72,17 +73,39 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
 
   const send = useCallback(
     async (prepare: () => Promise<PrepareResult>) => {
-      if (!printer) return
+      if (!printer) {
+        message.error('No printer selected. Pick one in the Printer box above.')
+        return
+      }
       setBusy(true)
-      const prepared = await prepare()
+
+      // Step 1 - reserve serials and build the PDF on the server.
+      // This runs a server action; if it throws (database down, table missing, deploy error) the
+      // click used to do nothing at all. Now the real reason is shown instead.
+      let prepared: PrepareResult
+      try {
+        qzLog('step 1/3: asking the server for the label PDF')
+        prepared = await prepare()
+      } catch (error) {
+        const text = error instanceof Error ? error.message : String(error)
+        console.error('[qz] step 1/3 FAILED (server action)', error)
+        message.error(`Server could not prepare the labels: ${text}`)
+        setBusy(false)
+        return
+      }
       if (!prepared.ok) {
+        qzLog('step 1/3 refused by the server', prepared.error)
         message.error(prepared.error)
         setBusy(false)
         router.refresh()
         return
       }
+      qzLog('step 1/3 OK', { printId: prepared.printId, serials: prepared.serials, pdfBase64Length: prepared.pdfBase64?.length })
+
+      // Steps 2 and 3 - hand the PDF to QZ Tray, then record the outcome.
       const range = `${prepared.serials[0]}${prepared.serials.length > 1 ? ` to ${prepared.serials.at(-1)}` : ''}`
       try {
+        qzLog('step 2/3: sending to QZ Tray')
         await printPdfWithQz({
           printer,
           pdfBase64: prepared.pdfBase64,
@@ -91,11 +114,13 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
           dpi,
           jobName: `${tiNumber} ${range}`,
         })
+        qzLog('step 3/3: recording the print')
         await completeLabelPrintAction(prepared.printId, true)
         message.success(`Sent ${prepared.serials.length * prepared.copies} labels to ${printer}: ${range}, ${prepared.copies} each.`)
       } catch (error) {
         const text = error instanceof Error ? error.message : 'Printing failed'
-        await completeLabelPrintAction(prepared.printId, false, text)
+        console.error('[qz] printing FAILED', error)
+        await completeLabelPrintAction(prepared.printId, false, text).catch(() => {})
         message.error(`Not printed: ${text}`)
       }
       setBusy(false)
@@ -106,6 +131,24 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
 
   const printNew = () => send(() => prepareLabelPrintAction({ tiId, quantity, copies, drg, printerName: printer ?? null }))
   const reprint = (unlockId: number) => send(() => prepareReprintAction({ unlockId, drg, printerName: printer ?? null }))
+
+  /** Prints a built-in sample label. No server action, no database, no template - QZ Tray only. */
+  const testPrint = async () => {
+    if (!printer) {
+      message.error('No printer selected. Pick one in the Printer box above.')
+      return
+    }
+    setTesting(true)
+    try {
+      await printQzTestLabel(printer)
+      message.success(`Test label sent to ${printer}. If nothing comes out, the problem is QZ Tray or the printer, not this app.`)
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error)
+      console.error('[qz] TEST PRINT FAILED', error)
+      message.error(`Test print failed: ${text}`)
+    }
+    setTesting(false)
+  }
 
   const canPrint = !!printer && !template.isDefault && template.requiresLabel && !qzError
   const lastSerial = nthSerial(firstSerial, printed + quantity - 1)
@@ -186,10 +229,22 @@ export function LabelPrint({ tiId, tiNumber, itemCode, template, values, nextSer
                 <Alert
                   type="error"
                   showIcon
-                  title="QZ Tray not found"
-                  description="Install QZ Tray from qz.io on this computer and make sure it is running, then refresh the printers."
+                  title="QZ Tray not reachable"
+                  description={
+                    <>
+                      <div style={{ marginBottom: 6 }}>{qzError instanceof Error ? qzError.message : String(qzError)}</div>
+                      <div>
+                        Start QZ Tray on this computer, then press refresh. If it is already running, open QZ Tray, go to Advanced, Site Manager, and
+                        remove any blocked entry for this site.
+                      </div>
+                    </>
+                  }
                 />
-              ) : null}
+              ) : (
+                <Button loading={testing} disabled={!printer} onClick={testPrint}>
+                  Test print (skips database)
+                </Button>
+              )}
             </Flex>
           </Card>
 
