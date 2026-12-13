@@ -56,6 +56,8 @@ type Props = {
   references: ReferenceOptions
   ctTypeOptions: string[]
   customerOptions: string[]
+  initialItemCode?: string
+  returnTo?: string
 }
 
 const CT_TYPE_SUGGESTIONS = ['Measuring', 'Protection', 'Measuring & Protection', 'PS Class']
@@ -181,7 +183,7 @@ function ItemTypeStep() {
   )
 }
 
-export function ItemForm({ item, references, ctTypeOptions, customerOptions }: Props) {
+export function ItemForm({ item, references, ctTypeOptions, customerOptions, initialItemCode, returnTo }: Props) {
   const [form] = Form.useForm<FormValues>()
   const { message } = App.useApp()
   const router = useRouter()
@@ -286,7 +288,7 @@ export function ItemForm({ item, references, ctTypeOptions, customerOptions }: P
       try {
         await syncDrawing(id)
         message.success(item ? 'Item updated' : 'Item created')
-        router.push(`/items/${id}`)
+        router.push(returnTo && !item ? returnTo : `/items/${id}`)
       } catch (error) {
         message.warning(`Item saved, but ${(error as Error).message.toLowerCase()}.`)
         router.push(`/items/${id}/edit`)
@@ -300,7 +302,7 @@ export function ItemForm({ item, references, ctTypeOptions, customerOptions }: P
       form={form}
       layout="vertical"
       requiredMark="optional"
-      initialValues={initialValues(item)}
+      initialValues={{ ...initialValues(item), ...(initialItemCode && !item ? { itemCode: initialItemCode } : {}) }}
       disabled={pending}
       className="flex flex-col gap-4"
     >
@@ -493,7 +495,7 @@ export function ItemForm({ item, references, ctTypeOptions, customerOptions }: P
       </Card>
 
       <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-2 border-t border-gray-4 bg-gray-0 px-1 py-3">
-        <Link href={item ? `/items/${item.id}` : '/items'}>
+        <Link href={item ? `/items/${item.id}` : (returnTo ?? '/items')}>
           <Button disabled={pending}>Cancel</Button>
         </Link>
         <div className="flex gap-2">

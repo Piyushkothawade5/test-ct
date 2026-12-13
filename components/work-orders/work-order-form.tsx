@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Alert, App, AutoComplete, Button, Card, Descriptions, Form, Input, InputNumber, Space, Tag } from 'antd'
 import {
@@ -74,7 +74,7 @@ const previewFromRow = (row: WorkOrderRow): DerivedPreview => ({
 
 export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }: Props) {
   const router = useRouter()
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const [form] = Form.useForm<WorkOrderInput>()
   const [editing, setEditing] = useState(row === null && canEdit)
   const [preview, setPreview] = useState<DerivedPreview | null>(row ? previewFromRow(row) : null)
@@ -85,6 +85,37 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
   const [poOptions, setPoOptions] = useState<Option[]>([])
   const [saving, startSaving] = useTransition()
   const requestId = useRef(0)
+  const draftKey = 'wo-form-draft'
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(draftKey)
+    if (!saved) return
+    sessionStorage.removeItem(draftKey)
+    try {
+      const draft = JSON.parse(saved) as { rowId: number | null; values: WorkOrderInput; itemCode?: string }
+      if (draft.rowId !== (row?.id ?? null)) return
+      form.setFieldsValue(draft.values)
+      setEditing(true)
+      void refreshPreview()
+    } catch {
+      // ignore a corrupt draft
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const offerToCreateItem = (itemCode: string) => {
+    modal.confirm({
+      title: 'Item code does not exist',
+      content: `Item code ${itemCode} is not in the Item master. Do you want to add it now? Your Work Order details will be kept and restored when you return.`,
+      okText: 'Add item',
+      cancelText: 'Not now',
+      onOk: () => {
+        sessionStorage.setItem(draftKey, JSON.stringify({ rowId: row?.id ?? null, values: form.getFieldsValue(true) }))
+        const returnTo = row ? `/work-orders?id=${row.id}` : '/work-orders'
+        router.push(`/items/new?itemCode=${encodeURIComponent(itemCode)}&returnTo=${encodeURIComponent(returnTo)}`)
+      },
+    })
+  }
 
   const isNew = row === null
   const locked = Boolean(row?.tiChecked)
@@ -132,6 +163,11 @@ export function WorkOrderForm({ row, previousId, nextId, canEdit, requiredKeys }
       const payload = { ...emptyValues, ...values, itemCode: values.itemCode ?? '' }
       const result = row ? await updateWorkOrderAction(row.id, payload) : await createWorkOrderAction(payload)
       if (!result.ok) {
+        if (result.fieldErrors?.itemCode === 'Select a valid item from the Item master' && payload.itemCode.trim()) {
+          form.setFields([{ name: 'itemCode', errors: [result.fieldErrors.itemCode] }])
+          offerToCreateItem(payload.itemCode.trim())
+          return
+        }
         setFormError(result.error)
         if (result.fieldErrors) {
           form.setFields(Object.entries(result.fieldErrors).map(([name, error]) => ({
