@@ -21,6 +21,8 @@ import {
   ZoomOutOutlined,
 } from '@ant-design/icons'
 import {
+  AlignHorizontalSpaceBetween,
+  AlignVerticalSpaceBetween,
   AlignCenterHorizontal,
   AlignCenterVertical,
   AlignEndHorizontal,
@@ -176,6 +178,21 @@ export function LabelDesigner({ items, itemCode, tiId, template, values, sourceN
         return { ...e, y: (bounds.top + bounds.bottom) / 2 - e.h / 2 }
       }),
     )
+  }
+  const distribute = (axis: 'x' | 'y') => {
+    if (selected.length < 3) return
+    const size = axis === 'x' ? 'w' : 'h'
+    const sorted = [...selected].sort((a, b) => a[axis] - b[axis])
+    const start = sorted[0][axis]
+    const end = Math.max(...sorted.map((e) => e[axis] + e[size]))
+    const gap = (end - start - sorted.reduce((sum, e) => sum + e[size], 0)) / (sorted.length - 1)
+    const positions = new Map<string, number>()
+    let cursor = start
+    for (const e of sorted) {
+      positions.set(e.id, Math.round(cursor * 100) / 100)
+      cursor += e[size] + gap
+    }
+    change((list) => list.map((e) => (positions.has(e.id) ? { ...e, [axis]: positions.get(e.id)! } : e)))
   }
   const arrange = (front: boolean) =>
     change((list) => {
@@ -409,6 +426,8 @@ export function LabelDesigner({ items, itemCode, tiId, template, values, sourceN
             <ToolButton title="Align top" icon={<AlignStartHorizontal size={16} />} disabled={!selected.length} onClick={() => align('top')} />
             <ToolButton title="Align middle" icon={<AlignCenterHorizontal size={16} />} disabled={!selected.length} onClick={() => align('vmiddle')} />
             <ToolButton title="Align bottom" icon={<AlignEndHorizontal size={16} />} disabled={!selected.length} onClick={() => align('bottom')} />
+            <ToolButton title="Distribute horizontally (select 3 or more)" icon={<AlignHorizontalSpaceBetween size={16} />} disabled={selected.length < 3} onClick={() => distribute('x')} />
+            <ToolButton title="Distribute vertically (select 3 or more)" icon={<AlignVerticalSpaceBetween size={16} />} disabled={selected.length < 3} onClick={() => distribute('y')} />
             <ToolButton title="Bring to front" icon={<BringToFront size={16} />} disabled={!selected.length} onClick={() => arrange(true)} />
             <ToolButton title="Send to back" icon={<SendToBack size={16} />} disabled={!selected.length} onClick={() => arrange(false)} />
             <Divider orientation="vertical" />
@@ -493,7 +512,13 @@ export function LabelDesigner({ items, itemCode, tiId, template, values, sourceN
               </Flex>
             ) : null}
 
-            <div ref={areaRef} style={{ flex: 1, minWidth: 0, overflow: 'auto', background: '#eef0f3', display: 'flex' }}>
+            <div
+              ref={areaRef}
+              style={{ flex: 1, minWidth: 0, overflow: 'auto', background: '#eef0f3', display: 'flex' }}
+              onPointerDown={(event) => {
+                if (!(event.target as Element).closest('svg[role="img"]')) setSelectedIds([])
+              }}
+            >
               {mode === 'design' ? (
                 <div style={{ margin: 'auto', padding: 48 }}>
                   <LabelCanvas

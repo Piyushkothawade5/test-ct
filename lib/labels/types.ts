@@ -43,6 +43,11 @@ export type LabelElement = {
   fontSize?: number
   /** Shrink a single-line text to fit its box width. Off by default so every text keeps its exact size. */
   fit?: boolean
+  /**
+   * Single-line text only. The glyph height comes from fontSize and the text is
+   * scaled horizontally to exactly fill the box width, like a condensed or wide font.
+   */
+  stretch?: boolean
   bold?: boolean
   align?: 'left' | 'center' | 'right'
   /** Border thickness in mm for shapes and lines. */
